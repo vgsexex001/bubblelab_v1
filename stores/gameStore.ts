@@ -44,9 +44,9 @@ function heatFromStreak(streak: number): HeatTier {
 }
 
 export const useGameStore = create<GameStore>((set, get) => ({
-  balanceCents: 14200,
-  level: 7,
-  levelProgressPercent: 85,
+  balanceCents: 0,
+  level: 1,
+  levelProgressPercent: 0,
   multiplier: 1,
   heatStreak: 0,
   targetOutcome: "win",
@@ -55,7 +55,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   isDepositOpen: false,
   isWithdrawOpen: false,
   showQuitModal: false,
-  totalInvestedCents: 15000,
+  totalInvestedCents: 0,
   sessionScore: 0,
   nearMissActive: false,
 

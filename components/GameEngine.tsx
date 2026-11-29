@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type Phaser from "phaser";
 import { bootBubbleLabGame } from "@/lib/engine/GameScene";
 import type { TargetOutcome } from "@/lib/engine/types";
 import { useGameStore } from "@/stores/gameStore";
+import { useTutorialStore } from "@/stores/tutorialStore";
 import { resolveRound, startRound } from "@/lib/api/roundClient";
 
 interface GameEngineProps {
@@ -12,20 +13,29 @@ interface GameEngineProps {
   height?: number;
   targetOutcome: TargetOutcome;
   multiplier: number;
+  trainingMode?: boolean;
   onNearMiss: () => void;
   onOutcome: (outcome: TargetOutcome, score: number) => void;
+  onShotFired: () => void;
 }
 
 export function GameEngine({
-  width = 640,
+  width = 360,
   height = 520,
   targetOutcome,
   multiplier,
+  trainingMode,
   onNearMiss,
   onOutcome,
+  onShotFired,
 }: GameEngineProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
+  const callbacksRef = useRef({ onNearMiss, onOutcome, onShotFired });
+
+  useEffect(() => {
+    callbacksRef.current = { onNearMiss, onOutcome, onShotFired };
+  }, [onNearMiss, onOutcome, onShotFired]);
 
   useEffect(() => {
     if (!containerRef.current || gameRef.current) return;
@@ -37,11 +47,12 @@ export function GameEngine({
         height,
         targetOutcome,
         multiplier,
+        trainingMode,
       },
       {
-        onNearMiss,
-        onOutcome,
-        onShotFired: () => {},
+        onNearMiss: () => callbacksRef.current.onNearMiss(),
+        onOutcome: (o, s) => callbacksRef.current.onOutcome(o, s),
+        onShotFired: () => callbacksRef.current.onShotFired(),
       }
     );
 
@@ -56,21 +67,25 @@ export function GameEngine({
     const game = gameRef.current;
     if (!game) return;
     game.scene.start("GameScene", {
-      config: { width, height, targetOutcome, multiplier },
-      callbacks: { onNearMiss, onOutcome, onShotFired: () => {} },
+      config: { width, height, targetOutcome, multiplier, trainingMode },
+      callbacks: {
+        onNearMiss: () => callbacksRef.current.onNearMiss(),
+        onOutcome: (o: TargetOutcome, s: number) => callbacksRef.current.onOutcome(o, s),
+        onShotFired: () => callbacksRef.current.onShotFired(),
+      },
     });
-  }, [targetOutcome, multiplier, width, height, onNearMiss, onOutcome]);
+  }, [targetOutcome, multiplier, width, height, trainingMode]);
 
   return (
     <div
       ref={containerRef}
-      className="w-full overflow-hidden rounded-xl border border-purple-500/30 shadow-[0_0_40px_rgba(168,85,247,0.15)]"
-      style={{ maxWidth: width }}
+      className="w-full overflow-hidden rounded-2xl border border-violet-400/25 shadow-magic"
+      style={{ maxWidth: width, height }}
     />
   );
 }
 
-export function GameEngineConnected() {
+export function GameEngineConnected({ trainingMode = false }: { trainingMode?: boolean }) {
   const targetOutcome = useGameStore((s) => s.targetOutcome);
   const multiplier = useGameStore((s) => s.multiplier);
   const gameId = useGameStore((s) => s.gameId);
@@ -81,10 +96,29 @@ export function GameEngineConnected() {
   const setTargetOutcome = useGameStore((s) => s.setTargetOutcome);
   const setGameId = useGameStore((s) => s.setGameId);
   const setRoundLoading = useGameStore((s) => s.setRoundLoading);
+  const setLevelProgress = useGameStore((s) => s.setLevelProgress);
+
+  const tutorialStep = useTutorialStore((s) => s.step);
+  const tutorialNext = useTutorialStore((s) => s.next);
+  const tutorialActive = useTutorialStore((s) => s.active);
+
+  const [size, setSize] = useState({ w: 360, h: 520 });
+
+  useEffect(() => {
+    const update = () => {
+      const w = Math.min(420, Math.max(320, window.innerWidth - 16));
+      const h = Math.min(560, Math.max(480, window.innerHeight * 0.58));
+      setSize({ w, h });
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
 
   const resolvingRef = useRef(false);
 
   const loadRound = useCallback(async () => {
+    if (trainingMode) return;
     setRoundLoading(true);
     try {
       const mult = useGameStore.getState().multiplier;
@@ -99,20 +133,41 @@ export function GameEngineConnected() {
     } finally {
       setRoundLoading(false);
     }
-  }, [setBalance, setGameId, setRoundLoading, setTargetOutcome]);
+  }, [setBalance, setGameId, setRoundLoading, setTargetOutcome, trainingMode]);
 
   useEffect(() => {
+    if (trainingMode) {
+      setRoundLoading(false);
+      setGameId("training");
+      setTargetOutcome("win");
+      return;
+    }
     loadRound();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [trainingMode]);
 
   const handleNearMiss = useCallback(() => {
     useGameStore.setState({ nearMissActive: true });
   }, []);
 
+  const handleShotFired = useCallback(() => {
+    if (tutorialActive && tutorialStep === "aim") {
+      tutorialNext();
+    }
+    if (trainingMode || tutorialActive) {
+      setLevelProgress(Math.min(100, useGameStore.getState().levelProgressPercent + 18));
+    }
+  }, [tutorialActive, tutorialStep, tutorialNext, trainingMode, setLevelProgress]);
+
   const handleOutcome = useCallback(
     async (outcome: TargetOutcome, score: number) => {
       void score;
+      if (trainingMode) {
+        if (outcome === "win" || outcome === "jackpot") {
+          setLevelProgress(Math.min(100, useGameStore.getState().levelProgressPercent + 12));
+        }
+        return;
+      }
       if (!gameId || resolvingRef.current) return;
       resolvingRef.current = true;
 
@@ -133,7 +188,6 @@ export function GameEngineConnected() {
             sessionScore: s.sessionScore + result.payoutCents,
           }));
         }
-
       } catch (e) {
         console.error(e);
       } finally {
@@ -141,23 +195,30 @@ export function GameEngineConnected() {
         await loadRound();
       }
     },
-    [gameId, bumpHeat, crashHeat, setBalance, loadRound]
+    [gameId, bumpHeat, crashHeat, setBalance, loadRound, trainingMode, setLevelProgress]
   );
 
-  if (roundLoading && !gameId) {
+  if (roundLoading && !gameId && !trainingMode) {
     return (
-      <div className="flex h-[520px] w-full max-w-[640px] items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900/50 text-zinc-400">
-        Preparando rodada...
+      <div
+        className="flex w-full items-center justify-center rounded-2xl border border-violet-500/20 bg-[#1a0a2e]/50 text-violet-200/60"
+        style={{ height: size.h, maxWidth: size.w }}
+      >
+        Preparando rodada…
       </div>
     );
   }
 
   return (
     <GameEngine
-      targetOutcome={targetOutcome}
+      width={size.w}
+      height={size.h}
+      trainingMode={trainingMode}
+      targetOutcome={trainingMode ? "win" : targetOutcome}
       multiplier={multiplier}
       onNearMiss={handleNearMiss}
       onOutcome={handleOutcome}
+      onShotFired={handleShotFired}
     />
   );
 }

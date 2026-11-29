@@ -8,9 +8,12 @@ export interface GameEngineCallbacks {
   onShotFired: () => void;
 }
 
+export type BubbleKind = BubbleColor | "bomb" | "stone";
+
 export interface GameEngineConfig {
   width: number;
   height: number;
   targetOutcome: TargetOutcome;
   multiplier: number;
+  trainingMode?: boolean;
 }

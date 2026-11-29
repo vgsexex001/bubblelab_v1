@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { AuthBackdrop } from "@/components/auth/AuthBackdrop";
+import { MagicCard } from "@/components/ui/magic/MagicCard";
+import { FormField, PasswordField } from "@/components/ui/magic/FormField";
+import { PrimaryCTA } from "@/components/ui/magic/PrimaryCTA";
+import { resolveAuthEmail } from "@/lib/auth/phoneEmail";
 import { useUserContext } from "@/components/providers/UserProvider";
 
 export default function LoginPage() {
   const { signIn } = useUserContext();
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -18,8 +23,8 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      await signIn(email, password);
-      router.push("/");
+      await signIn(resolveAuthEmail(identifier), password);
+      router.push("/play");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Falha no login");
@@ -29,59 +34,45 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#050508] px-4">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-md rounded-2xl border border-purple-500/30 bg-zinc-950 p-8"
-      >
-        <h1 className="text-2xl font-bold text-white">Entrar no BubbleLab</h1>
-        <p className="mt-2 text-sm text-zinc-400">
-          Sem conta?{" "}
-          <Link href="/signup" className="text-purple-400 underline">
-            Criar conta
-          </Link>
+    <AuthBackdrop>
+      <MagicCard className="w-full">
+        <h1 className="text-center text-2xl font-bold text-white">Bem-vindo de volta</h1>
+        <p className="mt-2 text-center text-sm text-violet-200/65">
+          Entre para continuar jogando e resgatando.
         </p>
-
-        <label className="mt-6 block text-sm text-zinc-300">
-          E-mail
-          <input
-            type="email"
+        <form onSubmit={onSubmit}>
+          <FormField
+            label="Telefone com DDD (ex: 11 99999-0000) ou e-mail"
+            autoComplete="username"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white"
           />
-        </label>
-
-        <label className="mt-4 block text-sm text-zinc-300">
-          Senha
-          <input
-            type="password"
-            required
+          <PasswordField
+            label="Sua senha"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white"
+            required
           />
-        </label>
-
-        {error && (
-          <p className="mt-4 text-sm text-red-400" role="alert">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-6 w-full rounded-xl bg-purple-600 py-3 font-semibold text-white disabled:opacity-50"
-        >
-          {loading ? "Entrando..." : "Entrar"}
-        </button>
-
-        <Link href="/" className="mt-4 block text-center text-sm text-zinc-500">
-          Continuar em modo demo
-        </Link>
-      </form>
-    </div>
+          {error && (
+            <p className="mt-3 text-sm text-red-400" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="mt-6">
+            <PrimaryCTA type="submit" disabled={loading} variant="purple" className="!normal-case">
+              {loading ? "Entrando…" : "Entrar"}
+            </PrimaryCTA>
+          </div>
+        </form>
+        <p className="mt-4 text-center text-sm text-violet-200/60">
+          Ainda não tem conta?{" "}
+          <Link href="/signup" className="font-semibold text-cyan-300">
+            Cadastre-se grátis
+          </Link>
+        </p>
+      </MagicCard>
+    </AuthBackdrop>
   );
 }

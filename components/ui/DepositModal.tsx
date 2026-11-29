@@ -1,34 +1,46 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { depositQuickCents } from "@/lib/design/tokens";
 import {
-  DEPOSIT_PACKS,
   centsToBRLDisplay,
   type PaymentMethod,
 } from "@/lib/utils/paymentUtils";
-import { useGameStore } from "@/stores/gameStore";
 import { useUserContext } from "@/components/providers/UserProvider";
 import type { VenoPagPaymentResponse } from "@/lib/services/venopag";
+import { PrimaryCTA } from "@/components/ui/magic/PrimaryCTA";
+
+const MIN_DEPOSIT_CENTS = 2000;
+
+const BADGES: Record<number, string> = {
+  2000: "INICIANTE",
+  3000: "+ CHANCES",
+  5000: "BÔNUS",
+  10000: "BÔNUS",
+  15000: "BÔNUS",
+  20000: "BÔNUS",
+};
 
 interface DepositModalProps {
   open: boolean;
   onClose: () => void;
+  defaultAmountCents?: number;
 }
 
-export function DepositModal({ open, onClose }: DepositModalProps) {
+export function DepositModal({ open, onClose, defaultAmountCents = 2000 }: DepositModalProps) {
   const { isAuthenticated } = useUserContext();
-  const setBalance = useGameStore((s) => s.setBalance);
-  const balanceCents = useGameStore((s) => s.balanceCents);
 
-  const [method, setMethod] = useState<PaymentMethod>("pix");
-  const [packId, setPackId] = useState<string>("starter");
+  const [amountCents, setAmountCents] = useState(defaultAmountCents);
+  const [method] = useState<PaymentMethod>("pix");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pixResult, setPixResult] = useState<VenoPagPaymentResponse | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const selectedPack = DEPOSIT_PACKS.find((p) => p.id === packId) ?? DEPOSIT_PACKS[0];
+  useEffect(() => {
+    if (open) setAmountCents(Math.max(defaultAmountCents, MIN_DEPOSIT_CENTS));
+  }, [open, defaultAmountCents]);
 
   const reset = useCallback(() => {
     setPixResult(null);
@@ -43,30 +55,30 @@ export function DepositModal({ open, onClose }: DepositModalProps) {
 
   const submitDeposit = async () => {
     if (loading) return;
+    if (amountCents < MIN_DEPOSIT_CENTS) {
+      setError(`Depósito mínimo: ${centsToBRLDisplay(MIN_DEPOSIT_CENTS)}`);
+      return;
+    }
     if (!isAuthenticated) {
-      setError("Entre na sua conta para depositar (login vincula a carteira).");
+      setError("Entre na sua conta para depositar com carteira vinculada.");
       return;
     }
     setLoading(true);
     setError(null);
-
-    const optimistic = selectedPack.amountCents;
-    setBalance(balanceCents + optimistic);
 
     try {
       const res = await fetch("/api/payments/deposit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          amountCents: selectedPack.amountCents,
+          amountCents,
           method,
-          packId: selectedPack.id,
+          packId: "custom",
         }),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        setBalance(balanceCents);
         throw new Error(data.error ?? "Falha no depósito");
       }
 
@@ -96,7 +108,7 @@ export function DepositModal({ open, onClose }: DepositModalProps) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 sm:items-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -105,110 +117,87 @@ export function DepositModal({ open, onClose }: DepositModalProps) {
           <motion.div
             role="dialog"
             aria-labelledby="deposit-title"
-            className="w-full max-w-lg rounded-2xl border border-amber-500/40 bg-zinc-950 p-6 shadow-[0_0_60px_rgba(251,191,36,0.2)]"
-            initial={{ scale: 0.92, y: 20 }}
-            animate={{ scale: 1, y: 0 }}
-            exit={{ scale: 0.92, y: 20 }}
+            className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-violet-400/25 bg-[#12061f] shadow-magic sm:rounded-3xl"
+            initial={{ y: 40 }}
+            animate={{ y: 0 }}
+            exit={{ y: 40 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 id="deposit-title" className="text-xl font-bold text-amber-300">
-              Depositar
-            </h2>
-            <p className="mt-1 text-sm text-zinc-400">
-              Pagamento via VenoPag · PIX, cartão ou carteira
-            </p>
+            <div className="mx-auto mt-2 h-1 w-12 rounded-full bg-white/20 sm:hidden" />
+            <button
+              type="button"
+              onClick={handleClose}
+              className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-fuchsia-900/80 text-white"
+              aria-label="Fechar"
+            >
+              ✕
+            </button>
 
-            {!pixResult && (
-              <>
-                <div className="mt-5 grid gap-3">
-                  {DEPOSIT_PACKS.map((pack) => (
+            <div className="relative overflow-hidden rounded-t-3xl bg-gradient-to-br from-violet-900 to-indigo-950 p-4 sm:rounded-t-3xl">
+              <p id="deposit-title" className="max-w-[75%] text-lg font-black leading-tight text-amber-200">
+                Quanto maior seu depósito, mais chances na rodada
+              </p>
+              <p className="mt-2 text-xs text-violet-200/70">Depósito seguro · PIX · saldo creditado após confirmação</p>
+            </div>
+
+            {!pixResult ? (
+              <div className="space-y-4 p-4 pb-6">
+                <p className="text-xs font-semibold uppercase tracking-widest text-violet-300/60">Valor rápido</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {depositQuickCents.map((c) => (
                     <button
-                      key={pack.id}
+                      key={c}
                       type="button"
-                      onClick={() => setPackId(pack.id)}
-                      className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition ${
-                        packId === pack.id
-                          ? "border-amber-400 bg-amber-500/10"
-                          : "border-zinc-700 bg-zinc-900/80 hover:border-zinc-500"
+                      onClick={() => setAmountCents(c)}
+                      className={`rounded-2xl border px-2 py-3 transition ${
+                        amountCents === c
+                          ? "border-amber-300/80 bg-amber-400/10"
+                          : "border-amber-400/25 bg-black/30"
                       }`}
                     >
-                      <div>
-                        <div className="font-semibold text-white">{pack.label}</div>
-                        {pack.badge && (
-                          <span className="text-xs text-amber-400">{pack.badge}</span>
-                        )}
-                      </div>
-                      <span className="text-lg font-bold text-emerald-400">
-                        {centsToBRLDisplay(pack.amountCents)}
-                      </span>
+                      {BADGES[c] && (
+                        <span className="mb-1 block text-[9px] font-bold text-emerald-300">{BADGES[c]}</span>
+                      )}
+                      <span className="text-base font-bold text-white">{centsToBRLDisplay(c)}</span>
                     </button>
                   ))}
                 </div>
 
-                <div className="mt-4 flex gap-2">
-                  {(["pix", "credit_card", "wallet"] as PaymentMethod[]).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setMethod(m)}
-                      className={`flex-1 rounded-lg py-2 text-sm font-medium capitalize ${
-                        method === m
-                          ? "bg-purple-600 text-white"
-                          : "bg-zinc-800 text-zinc-300"
-                      }`}
-                    >
-                      {m === "credit_card" ? "Cartão" : m === "wallet" ? "Carteira" : "PIX"}
-                    </button>
-                  ))}
-                </div>
+                <input
+                  type="number"
+                  min={MIN_DEPOSIT_CENTS / 100}
+                  step="1"
+                  value={amountCents / 100}
+                  onChange={(e) => setAmountCents(Math.round(Number(e.target.value) * 100))}
+                  className="w-full rounded-2xl border border-violet-400/20 bg-black/40 px-4 py-3 text-white"
+                  aria-label="Valor do depósito em reais"
+                />
+                <p className="text-xs text-violet-300/50">Mínimo {centsToBRLDisplay(MIN_DEPOSIT_CENTS)}</p>
+
+                <button type="button" className="text-sm text-pink-300/80">
+                  🎟 Tenho um cupom (em breve)
+                </button>
 
                 {error && (
-                  <p className="mt-3 text-sm text-red-400" role="alert">
+                  <p className="text-sm text-red-400" role="alert">
                     {error}
-                    <span className="block text-zinc-400">
-                      Falhou? Tente de novo com bônus de 10% na próxima tentativa.
-                    </span>
                   </p>
                 )}
 
-                <div className="mt-6 flex gap-3">
-                  <button
-                    type="button"
-                    className="flex-1 rounded-xl border border-zinc-600 py-3 text-zinc-300"
-                    onClick={handleClose}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={submitDeposit}
-                    className="flex-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 py-3 font-bold text-black shadow-lg disabled:opacity-50"
-                  >
-                    {loading ? "Processando..." : "Pagar agora"}
-                  </button>
-                </div>
-              </>
-            )}
-
-            {pixResult?.pix && (
-              <div className="mt-5 space-y-4">
-                <p className="text-sm text-emerald-400">PIX gerado — pague em até 30 min.</p>
-                <pre className="max-h-24 overflow-auto rounded-lg bg-zinc-900 p-3 text-xs text-zinc-300">
-                  {pixResult.pix.copy_paste}
+                <PrimaryCTA disabled={loading} onClick={submitDeposit} className="!normal-case">
+                  {loading ? "Gerando…" : "Gerar QR Code PIX"}
+                </PrimaryCTA>
+              </div>
+            ) : (
+              <div className="space-y-4 p-4 pb-8">
+                <p className="text-sm text-magic-money">PIX gerado — pague para confirmar o saldo.</p>
+                <pre className="max-h-28 overflow-auto rounded-2xl bg-black/50 p-3 text-xs text-violet-100/90">
+                  {pixResult.pix?.copy_paste}
                 </pre>
-                <button
-                  type="button"
-                  onClick={copyPix}
-                  className="w-full rounded-xl bg-emerald-600 py-3 font-semibold text-white"
-                >
+                <PrimaryCTA onClick={copyPix} className="!normal-case">
                   {copied ? "Copiado!" : "Copiar código PIX"}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="w-full text-sm text-zinc-500"
-                >
+                </PrimaryCTA>
+                <button type="button" onClick={handleClose} className="w-full text-sm text-violet-400">
                   Fechar
                 </button>
               </div>

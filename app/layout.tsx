@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { UserProvider } from "@/components/providers/UserProvider";
+import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -15,8 +16,18 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "BubbleLab",
-  description: "Bubble shooter com carteira VenoPag",
+  title: "Bubble Cash",
+  description: "Bubble shooter mágico com carteira PIX",
+  applicationName: "Bubble Cash",
+  appleWebApp: { capable: true, title: "Bubble Cash" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#7c3aed",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export default function RootLayout({
@@ -29,7 +40,10 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <UserProvider>{children}</UserProvider>
+        <UserProvider>
+          {children}
+          <RegisterServiceWorker />
+        </UserProvider>
       </body>
     </html>
   );

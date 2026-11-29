@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type {
   BubbleColor,
+  BubbleKind,
   GameEngineCallbacks,
   GameEngineConfig,
   TargetOutcome,
@@ -22,8 +23,8 @@ const BUBBLE_RADIUS = 18;
 const GRID_OFFSET_Y = 48;
 
 interface GridCell {
-  color: BubbleColor;
-  sprite: Phaser.GameObjects.Arc;
+  kind: BubbleKind;
+  sprite: Phaser.GameObjects.Arc | Phaser.GameObjects.Container;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -39,6 +40,7 @@ export class GameScene extends Phaser.Scene {
   private ghostLine?: Phaser.GameObjects.Graphics;
   private canShoot = true;
   private shotResolved = false;
+  private isDragging = false;
 
   constructor() {
     super({ key: "GameScene" });
@@ -50,11 +52,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
-    this.cameras.main.setBackgroundColor(0x0a0a12);
+    this.cameras.main.setBackgroundColor(0x1a0b2e);
     this.shooterX = this.config.width / 2;
     this.shooterY = this.config.height - 56;
 
     this.buildGrid();
+    if (this.config.trainingMode) {
+      this.placeSpecial(2, 3, "bomb");
+      this.placeSpecial(2, 8, "stone");
+    }
     this.seedOutcomeLayout(this.config.targetOutcome);
 
     this.currentColor = this.randomColor();
@@ -62,7 +68,12 @@ export class GameScene extends Phaser.Scene {
     this.drawShooter();
     this.ghostLine = this.add.graphics();
 
+    this.input.on("pointerdown", () => {
+      this.isDragging = true;
+    });
+
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
+      if (!this.isDragging) return;
       const dx = p.x - this.shooterX;
       const dy = this.shooterY - p.y;
       let angle = Math.atan2(dy, dx);
@@ -71,7 +82,9 @@ export class GameScene extends Phaser.Scene {
       this.drawAimPreview();
     });
 
-    this.input.on("pointerdown", () => {
+    this.input.on("pointerup", () => {
+      if (!this.isDragging) return;
+      this.isDragging = false;
       if (!this.canShoot || this.shotResolved) return;
       this.fireShot();
     });
@@ -89,11 +102,10 @@ export class GameScene extends Phaser.Scene {
           row.push(null);
           continue;
         }
-        const color = this.randomColor();
+        const kind = this.randomColor();
         const { x, y } = this.cellToWorld(r, c);
-        const sprite = this.add.circle(x, y, BUBBLE_RADIUS, COLOR_HEX[color], 1);
-        sprite.setStrokeStyle(2, 0xffffff, 0.15);
-        row.push({ color, sprite });
+        const sprite = this.makeBubbleSprite(x, y, kind);
+        row.push({ kind, sprite });
       }
       this.grid.push(row);
     }
@@ -117,8 +129,10 @@ export class GameScene extends Phaser.Scene {
         if (c < 0 || c >= COLS) continue;
         const cell = this.grid[r]?.[c];
         if (!cell) continue;
-        cell.color = color;
-        cell.sprite.setFillStyle(COLOR_HEX[color]);
+        cell.kind = color;
+        if ("setFillStyle" in cell.sprite) {
+          cell.sprite.setFillStyle(COLOR_HEX[color]);
+        }
       }
     }
   }
@@ -155,7 +169,7 @@ export class GameScene extends Phaser.Scene {
   private drawAimPreview() {
     if (!this.ghostLine) return;
     this.ghostLine.clear();
-    this.ghostLine.lineStyle(2, 0x55ffaa, 0.35);
+    this.ghostLine.lineStyle(2, 0xffffff, 0.45);
 
     let x = this.shooterX;
     let y = this.shooterY - 20;
@@ -262,20 +276,76 @@ export class GameScene extends Phaser.Scene {
     this.callbacks.onOutcome("loss", 0);
   }
 
+  private makeBubbleSprite(x: number, y: number, kind: BubbleKind) {
+    if (kind === "bomb") {
+      const c = this.add.circle(x, y, BUBBLE_RADIUS, 0x111111, 1);
+      c.setStrokeStyle(2, 0xffee55, 0.5);
+      this.add.text(x, y, "💣", { fontSize: "16px" }).setOrigin(0.5);
+      return c;
+    }
+    if (kind === "stone") {
+      const c = this.add.circle(x, y, BUBBLE_RADIUS, 0x6b7280, 1);
+      c.setStrokeStyle(2, 0xcccccc, 0.4);
+      return c;
+    }
+    const color = kind as BubbleColor;
+    const bubble = this.add.circle(x, y, BUBBLE_RADIUS, COLOR_HEX[color], 1);
+    bubble.setStrokeStyle(2, 0xffffff, 0.22);
+    return bubble;
+  }
+
+  private placeSpecial(row: number, col: number, kind: BubbleKind) {
+    const cell = this.grid[row]?.[col];
+    if (!cell) return;
+    if ("destroy" in cell.sprite) cell.sprite.destroy();
+    const { x, y } = this.cellToWorld(row, col);
+    const sprite = this.makeBubbleSprite(x, y, kind);
+    this.grid[row][col] = { kind, sprite };
+  }
+
   private popCluster(row: number, col: number) {
+    const cell = this.grid[row]?.[col];
+    if (cell?.kind === "stone") return;
+    if (cell?.kind === "bomb") {
+      this.explodeBomb(row, col);
+      return;
+    }
     const neighbors = this.floodSameColor(row, col);
     neighbors.forEach(({ r, c }) => {
-      const cell = this.grid[r][c];
-      if (!cell) return;
+      const target = this.grid[r][c];
+      if (!target || target.kind === "stone") return;
       this.tweens.add({
-        targets: cell.sprite,
+        targets: target.sprite,
         scale: 1.4,
         alpha: 0,
         duration: 220,
-        onComplete: () => cell.sprite.destroy(),
+        onComplete: () => {
+          if ("destroy" in target.sprite) target.sprite.destroy();
+        },
       });
       this.grid[r][c] = null;
     });
+  }
+
+  private explodeBomb(row: number, col: number) {
+    const radius = 1;
+    for (let r = row - radius; r <= row + radius; r++) {
+      for (let c = col - radius; c <= col + radius; c++) {
+        const target = this.grid[r]?.[c];
+        if (!target) continue;
+        this.tweens.add({
+          targets: target.sprite,
+          scale: 1.5,
+          alpha: 0,
+          duration: 200,
+          onComplete: () => {
+            if ("destroy" in target.sprite) target.sprite.destroy();
+          },
+        });
+        this.grid[r][c] = null;
+      }
+    }
+    this.cameras.main.shake(120, 0.01);
   }
 
   private floodSameColor(startR: number, startC: number) {
@@ -285,7 +355,8 @@ export class GameScene extends Phaser.Scene {
     const visited = new Set<string>();
     const queue: { r: number; c: number }[] = [{ r: startR, c: startC }];
     const matches: { r: number; c: number }[] = [];
-    const targetColor = start.color;
+    const targetKind = start.kind;
+    if (targetKind === "bomb" || targetKind === "stone") return [];
 
     while (queue.length) {
       const { r, c } = queue.shift()!;
@@ -293,7 +364,7 @@ export class GameScene extends Phaser.Scene {
       if (visited.has(key)) continue;
       visited.add(key);
       const cell = this.grid[r]?.[c];
-      if (!cell || cell.color !== targetColor) continue;
+      if (!cell || cell.kind !== targetKind) continue;
       matches.push({ r, c });
       queue.push(
         { r: r - 1, c },
@@ -320,7 +391,7 @@ export function bootBubbleLabGame(
     parent,
     width: config.width,
     height: config.height,
-    backgroundColor: "#0a0a12",
+    backgroundColor: "#1a0b2e",
     scene: [GameScene],
     physics: { default: "arcade" },
     scale: {
