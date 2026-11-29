@@ -21,6 +21,15 @@ export default function AdminDashboardPage() {
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [health, setHealth] = useState<{ status: string } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/health")
+      .then((r) => r.json())
+      .then(setHealth)
+      .catch(() => undefined);
+  }, []);
+
   useEffect(() => {
     if (authLoading) return;
     fetch("/api/admin/metrics")
@@ -41,6 +50,15 @@ export default function AdminDashboardPage() {
             Voltar ao jogo
           </Link>
         </div>
+
+        {health && (
+          <p className="mt-4 text-xs text-zinc-500">
+            Sistema:{" "}
+            <span className={health.status === "ok" ? "text-emerald-400" : "text-amber-400"}>
+              {health.status}
+            </span>
+          </p>
+        )}
 
         {authLoading && <p className="mt-8 text-zinc-400">Carregando...</p>}
 

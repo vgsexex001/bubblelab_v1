@@ -84,7 +84,7 @@ export async function requestWithdrawal(params: {
   userId: string;
   amountCents: number;
   pixKey: string;
-  webhookOrigin: string;
+  webhookOrigin: string; // URL pública com HTTPS (NEXT_PUBLIC_APP_URL)
   customerEmail: string;
 }) {
   const trimmedPix = params.pixKey.trim();

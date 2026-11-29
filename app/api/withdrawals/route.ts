@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth/session";
+import { getPublicAppUrl } from "@/lib/env";
 import {
   getWithdrawEligibility,
   requestWithdrawal,
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
       userId: user.id,
       amountCents: body.amountCents,
       pixKey: body.pixKey,
-      webhookOrigin: request.nextUrl.origin,
+      webhookOrigin: getPublicAppUrl(request.nextUrl.origin),
       customerEmail: user.email ?? "",
     });
 

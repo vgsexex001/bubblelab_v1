@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BubbleLab
 
-## Getting Started
+Bubble shooter (Phaser 3) + Next.js 14, carteira Supabase, pagamentos VenoPag (PIX / saque).
 
-First, run the development server:
+## Checklist de produção
+
+1. **Supabase** — executar `lib/db/schema.sql` (instalação nova) ou migrações `002` e `003` em ordem.
+2. **Auth** — ativar e-mail/senha; opcional: `app_metadata.role = admin` no painel.
+3. **`.env`** — copiar `.env.example` → `.env.local` (dev) ou variáveis na Vercel (prod).
+4. **VenoPag** — webhook único: `https://<dominio>/api/webhooks/venopag` (depósitos + saques).
+5. **Cron** — `CRON_SECRET` na Vercel; job em `vercel.json` chama `/api/cron/process-withdrawals` a cada 5 min (libera primeiros saques após o delay).
+6. **Health** — `GET /api/health` lista variáveis faltantes em produção.
+
+## Desenvolvimento
 
 ```bash
+npm install
+cp .env.example .env.local
+# Preencha ao menos SUPABASE_SERVICE_ROLE_KEY para Postgres (rodadas/saques)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Rota | Descrição |
+|------|-----------|
+| `/` | Jogo |
+| `/login`, `/signup` | Conta |
+| `/admin` | Métricas |
+| `/api/health` | Status |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Variáveis principais
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variável | Uso |
+|----------|-----|
+| `NEXT_PUBLIC_APP_URL` | Webhooks VenoPag (HTTPS) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Rodadas, depósitos, saques, cron |
+| `VENOPAG_*` | API + assinatura webhook |
+| `CRON_SECRET` | Proteção do endpoint de cron |
+| `ADMIN_EMAILS` | Acesso `/admin` |
+| `WITHDRAW_FAST_DEV` | Primeiro saque ~2 min em dev |
 
-## Learn More
+## Deploy (Vercel)
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Framework: Next.js, root do repositório.
+- Adicionar todas as variáveis de `.env.example`.
+- O `vercel.json` registra o cron; a Vercel envia `Authorization: Bearer $CRON_SECRET` automaticamente nas invocações agendadas.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Edge Function (opcional)
 
-## Deploy on Vercel
+```bash
+supabase functions deploy game-round --project-ref <ref>
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Usa as mesmas tabelas `pending_rounds` / `demo_sessions`; o app Next continua sendo o cliente padrão via `/api/game/round/*`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Scripts
+
+```bash
+npm run lint
+npm run build
+NODE_ENV=production npm run verify:env   # valida env de produção
+```
+
+## Compliance
+
+Jogos com dinheiro real no Brasil exigem licenças e obrigações legais. Use este código apenas com assessoria jurídica adequada.

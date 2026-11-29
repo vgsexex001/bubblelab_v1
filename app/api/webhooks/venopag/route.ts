@@ -59,6 +59,19 @@ export async function POST(request: NextRequest) {
           p_user_id: userId,
           p_amount_cents: event.data.amount,
         });
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("total_invested_cents")
+          .eq("id", userId)
+          .single();
+        if (prof) {
+          await supabase
+            .from("profiles")
+            .update({
+              total_invested_cents: (prof.total_invested_cents ?? 0) + event.data.amount,
+            })
+            .eq("id", userId);
+        }
         await supabase
           .from("transactions")
           .update({ status: "completed" })

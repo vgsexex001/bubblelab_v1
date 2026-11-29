@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth/session";
+import { getPublicAppUrl } from "@/lib/env";
 import { getPaymentService } from "@/lib/services/venopag";
 import { generateIdempotencyKey, type PaymentMethod } from "@/lib/utils/paymentUtils";
 
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
       { status: 401 }
     );
   }
-  const origin = request.nextUrl.origin;
+  const origin = getPublicAppUrl(request.nextUrl.origin);
 
   const customer = body.customer ?? {
     name: authUser?.user_metadata?.username ?? "Jogador",
