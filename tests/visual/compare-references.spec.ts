@@ -5,7 +5,7 @@ import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import sharp from "sharp";
 
-const CROP_DIR = join("tests/visual/refs-cropped");
+const CROP_ROOT = join("tests/visual/refs-cropped");
 
 /** Comparação ROI — sem chrome do navegador; refs em tests/visual/refs-cropped */
 const cases = [
@@ -15,7 +15,7 @@ const cases = [
   { name: "deposit", route: "/deposit", selector: '[data-visual="compare-deposit"]' },
 ] as const;
 
-const MOBILE_ONLY = new Set(["375", "390", "402", "430"]);
+const MOBILE_ONLY = new Set(["360", "390", "430"]);
 const MISMATCH_LIMIT = 0.05;
 
 async function loadPngBuffer(buf: Buffer): Promise<PNG> {
@@ -33,7 +33,7 @@ test.describe("comparação visual ROI (pixelmatch)", () => {
       await page.goto(c.route, { waitUntil: "networkidle" });
       await page.waitForTimeout(c.name === "deposit" ? 900 : 500);
 
-      const refPath = join(CROP_DIR, `${c.name}.png`);
+      const refPath = join(CROP_ROOT, testInfo.project.name, `${c.name}.png`);
       test.skip(!existsSync(refPath), `Referência recortada ausente: ${refPath}`);
 
       const refMeta = await sharp(refPath).metadata();

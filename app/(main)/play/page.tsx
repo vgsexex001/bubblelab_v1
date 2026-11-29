@@ -35,10 +35,10 @@ export default function PlayPage() {
           <PromoInstallBar />
           <AppHeader />
 
-          <div className="px-3 pb-2">
+          <div className="px-3 pb-1">
             <PlayHeroBanner />
 
-            <MagicCard className="mt-3 border-violet-300/15 bg-[#1a0f2e]/82 px-4 py-4">
+            <MagicCard className="mt-2 border-violet-300/15 bg-[#1a0f2e]/88 px-3.5 py-3.5">
               <p className="text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-300/55">
                 Valor de entrada
               </p>
@@ -69,22 +69,23 @@ export default function PlayPage() {
                   Valor ilustrativo da meta — não é garantia de ganho.
                 </p>
               </div>
-              <div className="mt-4 space-y-2">
-                <PrimaryCTA onClick={openDeposit} className="!normal-case">
+              <div className="mt-4">
+                <PrimaryCTA onClick={openDeposit} className="!normal-case text-[15px] tracking-normal">
                   Depositar para jogar
                 </PrimaryCTA>
-                <button
-                  type="button"
-                  onClick={() => router.push("/game?tutorial=1")}
-                  className="w-full rounded-full border border-violet-400/30 py-3 text-sm font-semibold text-violet-100"
-                >
-                  Treinar grátis
-                </button>
               </div>
             </MagicCard>
           </div>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => router.push("/game?tutorial=1")}
+        className="mx-4 mb-2 mt-2 w-[calc(100%-2rem)] rounded-full border border-violet-400/30 py-3 text-sm font-semibold text-violet-100"
+      >
+        Treinar grátis
+      </button>
 
       <DepositModal open={isDepositOpen} onClose={closeDeposit} defaultAmountCents={entryStakeCents} />
     </>

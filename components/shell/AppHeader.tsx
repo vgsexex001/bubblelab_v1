@@ -13,7 +13,7 @@ export function AppHeader() {
   const initial =
     profile?.username?.[0]?.toUpperCase() ??
     user?.email?.[0]?.toUpperCase() ??
-    "?";
+    "T";
 
   return (
     <header className="flex items-center justify-between gap-3 px-4 py-3">

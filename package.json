@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "test:visual": "playwright test tests/visual/screenshots.spec.ts tests/visual/compare-references.spec.ts tests/visual/tutorial-flow.spec.ts",
-    "test:e2e": "playwright test tests/e2e/smoke.spec.ts",
+    "test:e2e": "playwright test tests/e2e/",
     "test:all": "npm run test:unit && npm run test:e2e && npm run test:visual",
     "test:unit": "npx tsx --test tests/financial/*.test.mjs tests/engine/*.test.mjs",
     "textures:game": "node scripts/generate-game-textures.mjs",

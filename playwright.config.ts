@@ -14,21 +14,18 @@ export default defineConfig({
     screenshot: "off",
   },
   projects: [
-  {
-      name: "375",
+    {
+      name: "360",
       use: {
-        ...devices["Pixel 5"],
         browserName: "chromium",
-        viewport: { width: 375, height: 812 },
+        viewport: { width: 360, height: 800 },
+        isMobile: true,
+        hasTouch: true,
       },
     },
     {
       name: "390",
       use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
-    },
-    {
-      name: "402",
-      use: { viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true },
     },
     {
       name: "430",
