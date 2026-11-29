@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { depositQuickCents } from "@/lib/design/tokens";
@@ -133,11 +134,23 @@ export function DepositModal({ open, onClose, defaultAmountCents = 2000 }: Depos
               ✕
             </button>
 
-            <div className="relative overflow-hidden rounded-t-3xl bg-gradient-to-br from-violet-900 to-indigo-950 p-4 sm:rounded-t-3xl">
-              <p id="deposit-title" className="max-w-[75%] text-lg font-black leading-tight text-amber-200">
-                Quanto maior seu depósito, mais chances na rodada
-              </p>
-              <p className="mt-2 text-xs text-violet-200/70">Depósito seguro · PIX · saldo creditado após confirmação</p>
+            <div className="relative overflow-hidden rounded-t-3xl sm:rounded-t-3xl">
+              <Image
+                src="/assets/ui/deposit-banner.jpg"
+                alt=""
+                width={800}
+                height={200}
+                className="h-32 w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#12061f] via-[#12061f]/40 to-transparent" />
+              <div className="absolute bottom-3 left-4 right-14">
+                <p id="deposit-title" className="text-sm font-black leading-tight text-amber-100">
+                  Quanto maior seu depósito, maiores suas chances
+                </p>
+                <p className="mt-1 text-[10px] text-violet-100/80">
+                  Depósito seguro · PIX · saldo creditado após confirmação real do pagamento
+                </p>
+              </div>
             </div>
 
             {!pixResult ? (

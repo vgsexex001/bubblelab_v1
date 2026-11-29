@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 interface BubbleCashLogoProps {
@@ -6,36 +7,30 @@ interface BubbleCashLogoProps {
   className?: string;
 }
 
-const sizes = {
-  sm: "text-xl",
-  md: "text-2xl",
-  lg: "text-3xl",
-};
+const heights = { sm: 28, md: 36, lg: 44 };
 
 export function BubbleCashLogo({ href = "/play", size = "md", className = "" }: BubbleCashLogoProps) {
+  const h = heights[size];
   const inner = (
-    <span
-      className={`inline-flex items-center gap-1 font-black tracking-tight ${sizes[size]} ${className}`}
-    >
-      <span className="bg-gradient-to-br from-cyan-300 via-purple-300 to-amber-300 bg-clip-text text-transparent drop-shadow-sm">
-        Bubble
-      </span>
-      <span className="bg-gradient-to-br from-amber-200 to-yellow-400 bg-clip-text text-transparent">
-        Cash
-      </span>
-      <span className="ml-0.5 text-lg" aria-hidden>
-        🫧
-      </span>
-    </span>
+    <Image
+      src="/assets/brand/logo.svg"
+      alt="Bubble Cash"
+      width={Math.round(h * 4.2)}
+      height={h}
+      className={className}
+      priority
+    />
   );
 
   if (href) {
     return (
-      <Link href={href} className="inline-block focus:outline-none focus-visible:ring-2 focus-visible:ring-magic-lilac rounded-lg">
+      <Link
+        href={href}
+        className="inline-block focus:outline-none focus-visible:ring-2 focus-visible:ring-magic-lilac rounded-lg"
+      >
         {inner}
       </Link>
     );
   }
-
   return inner;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useUiStore } from "@/stores/uiStore";
 
@@ -43,9 +44,7 @@ export function TopInstallBanner() {
       >
         ✕
       </button>
-      <span className="text-lg" aria-hidden>
-        🫧
-      </span>
+      <Image src="/assets/brand/icon-192.jpg" alt="" width={32} height={32} className="rounded-lg object-cover" />
       <p className="flex-1 leading-snug">
         Baixe nosso app e jogue em tela cheia com atalho na tela inicial.
       </p>

@@ -33,7 +33,7 @@ export function PasswordField(props: Omit<FormFieldProps, "type">) {
         className="absolute right-4 top-[calc(50%+6px)] -translate-y-1/2 text-violet-200/60 text-sm"
         aria-label={show ? "Ocultar senha" : "Mostrar senha"}
       >
-        {show ? "🙈" : "👁"}
+        {show ? "Ocultar" : "Ver"}
       </button>
     </div>
   );

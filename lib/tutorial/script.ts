@@ -2,14 +2,14 @@ import type { TutorialStep } from "@/stores/tutorialStore";
 
 export const TUTORIAL_VOICES: Record<TutorialStep, string> = {
   welcome:
-    "Bem-vindo ao Bubble Cash. Vou te mostrar rapidinho como jogar.",
-  aim: "Toque na tela, arraste para mirar e solte para lançar a bolha.",
+    "Olá! Bem-vindo ao Bubble Cash. Neste treino você vai aprender o jogo sem usar saldo de verdade.",
+  aim: "Segure na tela, arraste para mirar e solte para atirar a bolha.",
   progress:
-    "Junte três ou mais bolhas da mesma cor para estourar. Cada acerto ajuda a preencher a sua barra de progresso.",
-  bomb: "Essa é a bomba. Acerte nela para explodir as bolhas ao redor.",
+    "Quando você alinhar três ou mais bolhas iguais, elas estouram e a barra de progresso sobe.",
+  bomb: "Essa bolha é uma bomba. Acerte-a para explodir as vizinhas.",
   stone:
-    "Essa é a pedra. Ela não estoura com o tiro. Ela só cai quando ficar sem apoio.",
-  done: "Pronto. Agora você já sabe como jogar.",
+    "A pedra não estoura no tiro. Ela só cai quando fica sem nada segurando em cima.",
+  done: "Perfeito! Treino concluído. Agora você já pode jogar.",
 };
 
 export const TUTORIAL_COPY: Record<

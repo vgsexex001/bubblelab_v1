@@ -6,7 +6,7 @@ import { TUTORIAL_VOICES } from "@/lib/tutorial/script";
 import { useUiStore } from "@/stores/uiStore";
 
 export function useTutorialVoice(step: TutorialStep | null, enabled: boolean) {
-  const soundEnabled = useUiStore((s) => s.soundEnabled);
+  const narrationEnabled = useUiStore((s) => s.narrationEnabled);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   const cancel = useCallback(() => {
@@ -16,7 +16,7 @@ export function useTutorialVoice(step: TutorialStep | null, enabled: boolean) {
   }, []);
 
   useEffect(() => {
-    if (!enabled || !step || !soundEnabled) {
+    if (!enabled || !step || !narrationEnabled) {
       cancel();
       return;
     }
@@ -46,7 +46,7 @@ export function useTutorialVoice(step: TutorialStep | null, enabled: boolean) {
       window.speechSynthesis.onvoiceschanged = null;
       cancel();
     };
-  }, [step, enabled, soundEnabled, cancel]);
+  }, [step, enabled, narrationEnabled, cancel]);
 
   return { cancel };
 }

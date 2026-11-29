@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type Phaser from "phaser";
 import { bootBubbleLabGame } from "@/lib/engine/GameScene";
-import type { TargetOutcome } from "@/lib/engine/types";
+import type { SfxKind, TargetOutcome } from "@/lib/engine/types";
+import { playSfx, resumeAudioContext } from "@/lib/audio/soundManager";
+import { useUiStore } from "@/stores/uiStore";
 import { useGameStore } from "@/stores/gameStore";
 import { useTutorialStore } from "@/stores/tutorialStore";
 import { resolveRound, startRound } from "@/lib/api/roundClient";
@@ -31,11 +33,18 @@ export function GameEngine({
 }: GameEngineProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
-  const callbacksRef = useRef({ onNearMiss, onOutcome, onShotFired });
+  const sfxEnabled = useUiStore((s) => s.sfxEnabled);
+  const callbacksRef = useRef({ onNearMiss, onOutcome, onShotFired, sfxEnabled });
 
   useEffect(() => {
-    callbacksRef.current = { onNearMiss, onOutcome, onShotFired };
-  }, [onNearMiss, onOutcome, onShotFired]);
+    callbacksRef.current = { onNearMiss, onOutcome, onShotFired, sfxEnabled };
+  }, [onNearMiss, onOutcome, onShotFired, sfxEnabled]);
+
+  const onPlaySound = useCallback((kind: SfxKind) => {
+    if (!callbacksRef.current.sfxEnabled) return;
+    resumeAudioContext();
+    playSfx(kind);
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current || gameRef.current) return;
@@ -52,7 +61,11 @@ export function GameEngine({
       {
         onNearMiss: () => callbacksRef.current.onNearMiss(),
         onOutcome: (o, s) => callbacksRef.current.onOutcome(o, s),
-        onShotFired: () => callbacksRef.current.onShotFired(),
+        onShotFired: () => {
+          onPlaySound("shoot");
+          callbacksRef.current.onShotFired();
+        },
+        onPlaySound,
       }
     );
 
@@ -71,10 +84,14 @@ export function GameEngine({
       callbacks: {
         onNearMiss: () => callbacksRef.current.onNearMiss(),
         onOutcome: (o: TargetOutcome, s: number) => callbacksRef.current.onOutcome(o, s),
-        onShotFired: () => callbacksRef.current.onShotFired(),
+        onShotFired: () => {
+          onPlaySound("shoot");
+          callbacksRef.current.onShotFired();
+        },
+        onPlaySound,
       },
     });
-  }, [targetOutcome, multiplier, width, height, trainingMode]);
+  }, [targetOutcome, multiplier, width, height, trainingMode, onPlaySound]);
 
   return (
     <div

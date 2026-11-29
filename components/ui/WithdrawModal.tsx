@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { centsToBRLDisplay, MIN_WITHDRAWAL_CENTS } from "@/lib/utils/paymentUtils";
 import { useGameStore } from "@/stores/gameStore";
 import { useUserContext } from "@/components/providers/UserProvider";
+import { PrimaryCTA } from "@/components/ui/magic/PrimaryCTA";
 
 interface Eligibility {
   canWithdraw: boolean;
@@ -86,25 +87,27 @@ export function WithdrawModal({ open, onClose }: WithdrawModalProps) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 sm:items-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
         >
           <motion.div
-            className="w-full max-w-lg rounded-2xl border border-emerald-500/30 bg-zinc-950 p-6"
-            initial={{ scale: 0.92, y: 16 }}
-            animate={{ scale: 1, y: 0 }}
-            exit={{ scale: 0.92 }}
+            className="w-full max-w-lg rounded-t-3xl border border-violet-400/25 bg-[#12061f] p-5 pb-8 shadow-magic sm:rounded-3xl"
+            initial={{ y: 30 }}
+            animate={{ y: 0 }}
+            exit={{ y: 30 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-xl font-bold text-emerald-300">Sacar</h2>
-            <p className="mt-1 text-sm text-zinc-400">PIX via VenoPag · mínimo {centsToBRLDisplay(MIN_WITHDRAWAL_CENTS)}</p>
+            <h2 className="text-xl font-bold text-white">Sacar via PIX</h2>
+            <p className="mt-1 text-sm text-violet-200/70">
+              Mínimo {centsToBRLDisplay(MIN_WITHDRAWAL_CENTS)} · valor debitado após aprovação
+            </p>
 
             {eligibility?.isFirstWithdrawal && eligibility.canWithdraw && (
-              <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-950/30 px-3 py-2 text-xs text-amber-200">
-                Primeiro saque passa por verificação de segurança (prazo estimado maior).
+              <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-950/25 px-3 py-2 text-xs text-amber-100">
+                Primeiro saque pode levar mais tempo para verificação de segurança.
               </p>
             )}
 
@@ -115,9 +118,9 @@ export function WithdrawModal({ open, onClose }: WithdrawModalProps) {
                   onClose();
                   openDeposit();
                 }}
-                className="mt-3 w-full rounded-lg border border-red-500/40 bg-red-950/40 py-2 text-sm text-red-200"
+                className="mt-3 w-full rounded-xl border border-violet-400/30 bg-violet-950/40 py-2 text-sm text-violet-100"
               >
-                Deposite {centsToBRLDisplay(gap)} para desbloquear saque
+                Faltam {centsToBRLDisplay(gap)} para atingir o mínimo de saque
               </button>
             )}
 
@@ -127,51 +130,52 @@ export function WithdrawModal({ open, onClose }: WithdrawModalProps) {
 
             {!success && (
               <>
-                <label className="mt-4 block text-sm text-zinc-300">
-                  Valor (centavos)
+                <label className="mt-4 block text-sm text-violet-100">
+                  Valor do saque
                   <input
                     type="number"
                     min={MIN_WITHDRAWAL_CENTS}
                     value={amountCents}
                     onChange={(e) => setAmountCents(Number(e.target.value))}
-                    className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2"
+                    className="mt-1 w-full rounded-2xl border border-violet-400/25 bg-black/40 px-4 py-3 text-white"
                   />
                 </label>
-                <p className="mt-1 text-xs text-zinc-500">{centsToBRLDisplay(amountCents)}</p>
+                <p className="mt-1 text-xs text-violet-300/60">{centsToBRLDisplay(amountCents)}</p>
 
-                <label className="mt-3 block text-sm text-zinc-300">
+                <label className="mt-3 block text-sm text-violet-100">
                   Chave PIX
                   <input
                     type="text"
                     value={pixKey}
                     onChange={(e) => setPixKey(e.target.value)}
                     placeholder="CPF, e-mail, telefone ou aleatória"
-                    className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2"
+                    className="mt-1 w-full rounded-2xl border border-violet-400/25 bg-black/40 px-4 py-3 text-white"
                   />
                 </label>
 
                 {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
 
                 <div className="mt-6 flex gap-3">
-                  <button type="button" onClick={onClose} className="flex-1 rounded-xl border border-zinc-600 py-3">
+                  <button type="button" onClick={onClose} className="flex-1 rounded-full border border-violet-400/30 py-3 text-sm">
                     Cancelar
                   </button>
-                  <button
-                    type="button"
-                    disabled={loading || !eligibility?.canWithdraw}
-                    onClick={submit}
-                    className="flex-1 rounded-xl bg-emerald-600 py-3 font-semibold disabled:opacity-40"
-                  >
-                    {loading ? "Enviando..." : "Sacar agora"}
-                  </button>
+                  <div className="flex-1">
+                    <PrimaryCTA
+                      disabled={loading || !eligibility?.canWithdraw}
+                      onClick={submit}
+                      className="!normal-case"
+                    >
+                      {loading ? "Enviando…" : "Confirmar saque"}
+                    </PrimaryCTA>
+                  </div>
                 </div>
               </>
             )}
 
             {success && (
               <div className="mt-4">
-                <p className="text-emerald-400">{success}</p>
-                <button type="button" onClick={onClose} className="mt-4 w-full rounded-xl bg-zinc-800 py-2 text-sm">
+                <p className="text-magic-money">{success}</p>
+                <button type="button" onClick={onClose} className="mt-4 w-full rounded-full border border-violet-400/30 py-2 text-sm">
                   Fechar
                 </button>
               </div>

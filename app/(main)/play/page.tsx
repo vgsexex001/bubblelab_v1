@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect } from "react";
 import { AppHeader } from "@/components/shell/AppHeader";
 import { MagicCard } from "@/components/ui/magic/MagicCard";
@@ -77,12 +78,18 @@ export default function PlayPage() {
 
 function PlayHeroBanner() {
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-violet-400/25 bg-gradient-to-br from-violet-800/50 to-fuchsia-900/40 p-4">
-      <p className="max-w-[70%] text-lg font-black leading-snug">
+    <div className="relative overflow-hidden rounded-3xl border border-violet-400/30 shadow-magic">
+      <Image
+        src="/assets/ui/hero-play-banner.jpg"
+        alt="Estoure as bolhas e ganhe"
+        width={800}
+        height={320}
+        className="h-36 w-full object-cover"
+        priority
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#0c0618]/85 via-transparent to-transparent" />
+      <p className="absolute bottom-3 left-4 max-w-[70%] text-base font-black leading-snug text-white drop-shadow-lg">
         ESTOURE AS BOLHAS E <span className="text-magic-gold">GANHE R$</span>
-      </p>
-      <p className="mt-3 text-5xl" aria-hidden>
-        🧙‍♀️🫧
       </p>
     </div>
   );

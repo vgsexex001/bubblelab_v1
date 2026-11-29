@@ -2,10 +2,13 @@ export type BubbleColor = "red" | "green" | "blue" | "yellow" | "purple" | "oran
 
 export type TargetOutcome = "win" | "loss" | "near_miss" | "jackpot";
 
+export type SfxKind = "shoot" | "pop" | "combo" | "bomb" | "roundEnd" | "tap";
+
 export interface GameEngineCallbacks {
   onOutcome: (outcome: TargetOutcome, score: number) => void;
   onNearMiss: () => void;
   onShotFired: () => void;
+  onPlaySound?: (kind: SfxKind) => void;
 }
 
 export type BubbleKind = BubbleColor | "bomb" | "stone";

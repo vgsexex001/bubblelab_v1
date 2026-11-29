@@ -1,8 +1,13 @@
+import Image from "next/image";
 import Link from "next/link";
 import { BubbleCashLogo } from "@/components/brand/BubbleCashLogo";
+
 export default function LandingPage() {
   return (
-    <div className="forest-bg min-h-screen text-white">
+    <div className="relative min-h-screen text-white">
+      <Image src="/assets/backgrounds/forest-auth.jpg" alt="" fill className="object-cover" priority />
+      <div className="absolute inset-0 bg-[#0c0618]/70" />
+      <div className="relative">
       <header className="flex items-center justify-between px-4 py-4">
         <BubbleCashLogo href="/" size="sm" />
         <div className="flex gap-2">
@@ -29,12 +34,16 @@ export default function LandingPage() {
           Jogo casual premium no celular. Treino grátis, depósito via PIX quando quiser jogar valendo.
         </p>
 
-        <div className="glass-card glow-border relative mt-8 aspect-[4/5] overflow-hidden rounded-3xl">
-          <div className="absolute inset-0 bg-gradient-to-b from-violet-600/30 via-transparent to-[#0c0618]/90" />
-          <div className="relative flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-            <span className="text-6xl" aria-hidden>
-              🫧
-            </span>
+        <div className="glass-card glow-border relative mt-8 overflow-hidden rounded-3xl">
+          <Image
+            src="/assets/ui/hero-play-banner.jpg"
+            alt="Bubble shooter mágico"
+            width={800}
+            height={480}
+            className="h-72 w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0c0618] via-transparent to-transparent" />
+          <div className="absolute bottom-4 left-4 right-4">
             <p className="text-lg font-bold">Bubble Shooter mágico</p>
             <HeroProgressBar />
           </div>
@@ -60,9 +69,9 @@ export default function LandingPage() {
             Como jogar
           </h2>
           <ul className="mt-4 space-y-3 text-sm text-violet-100/80">
-            <li className="glass-card rounded-2xl p-4">🎯 Mire, arraste e solte para disparar.</li>
-            <li className="glass-card rounded-2xl p-4">💥 Una 3+ bolhas da mesma cor.</li>
-            <li className="glass-card rounded-2xl p-4">💣 Use bombas e evite pedras soltas.</li>
+            <li className="glass-card rounded-2xl p-4">Mire, arraste e solte para disparar.</li>
+            <li className="glass-card rounded-2xl p-4">Una 3 ou mais bolhas da mesma cor.</li>
+            <li className="glass-card rounded-2xl p-4">Use bombas e evite pedras soltas.</li>
           </ul>
         </section>
 
@@ -71,6 +80,7 @@ export default function LandingPage() {
           <p className="mt-3">Jogue com responsabilidade. +18. Valores e saques seguem regras da plataforma.</p>
         </footer>
       </main>
+      </div>
     </div>
   );
 }

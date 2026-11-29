@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test:visual": "playwright test",
+    "textures:game": "node scripts/generate-game-textures.mjs",
     "verify:env": "node scripts/verify-env.mjs",
     "deploy": "bash scripts/deploy-github-vercel.sh"
   },
@@ -23,6 +25,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
