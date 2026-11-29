@@ -225,6 +225,26 @@ CREATE TABLE pending_rounds (
 CREATE INDEX idx_pending_rounds_owner ON pending_rounds (owner_type, owner_id);
 CREATE INDEX idx_pending_rounds_expires ON pending_rounds (expires_at);
 
+CREATE TABLE withdrawal_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES profiles (id) ON DELETE CASCADE,
+  amount_cents BIGINT NOT NULL CHECK (amount_cents > 0),
+  pix_key TEXT NOT NULL,
+  status transaction_status NOT NULL DEFAULT 'processing',
+  venopag_ref TEXT,
+  idempotency_key TEXT UNIQUE NOT NULL,
+  is_first_withdrawal BOOLEAN NOT NULL DEFAULT FALSE,
+  estimated_ready_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  failure_reason TEXT,
+  metadata JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_withdrawal_user ON withdrawal_requests (user_id);
+CREATE INDEX idx_withdrawal_status ON withdrawal_requests (status);
+
 -- RLS
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE games ENABLE ROW LEVEL SECURITY;
@@ -236,6 +256,10 @@ ALTER TABLE player_session_stats ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public_wins_ticker ENABLE ROW LEVEL SECURITY;
 ALTER TABLE demo_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pending_rounds ENABLE ROW LEVEL SECURITY;
+ALTER TABLE withdrawal_requests ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY withdrawal_select_own ON withdrawal_requests
+  FOR SELECT USING (auth.uid() = user_id);
 
 CREATE POLICY profiles_select_own ON profiles
   FOR SELECT USING (auth.uid() = id);

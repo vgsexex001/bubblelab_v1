@@ -13,6 +13,7 @@ interface GameStore {
   gameId: string | null;
   roundLoading: boolean;
   isDepositOpen: boolean;
+  isWithdrawOpen: boolean;
   showQuitModal: boolean;
   totalInvestedCents: number;
   sessionScore: number;
@@ -27,6 +28,8 @@ interface GameStore {
   }) => void;
   openDeposit: () => void;
   closeDeposit: () => void;
+  openWithdraw: () => void;
+  closeWithdraw: () => void;
   bumpHeat: () => void;
   crashHeat: () => void;
   setTargetOutcome: (o: TargetOutcome) => void;
@@ -50,6 +53,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   gameId: null,
   roundLoading: true,
   isDepositOpen: false,
+  isWithdrawOpen: false,
   showQuitModal: false,
   totalInvestedCents: 15000,
   sessionScore: 0,
@@ -65,6 +69,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }),
   openDeposit: () => set({ isDepositOpen: true }),
   closeDeposit: () => set({ isDepositOpen: false }),
+  openWithdraw: () => set({ isWithdrawOpen: true }),
+  closeWithdraw: () => set({ isWithdrawOpen: false }),
 
   bumpHeat: () => {
     const streak = get().heatStreak + 1;

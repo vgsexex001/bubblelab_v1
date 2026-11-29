@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { DepositModal } from "@/components/ui/DepositModal";
+import { WithdrawModal } from "@/components/ui/WithdrawModal";
 import { LiveTicker } from "@/components/ui/LiveTicker";
 import { centsToBRLDisplay, MIN_WITHDRAWAL_CENTS } from "@/lib/utils/paymentUtils";
 import Link from "next/link";
@@ -42,10 +43,13 @@ export default function GamePage() {
     levelProgressPercent,
     multiplier,
     isDepositOpen,
+    isWithdrawOpen,
     showQuitModal,
     totalInvestedCents,
     openDeposit,
     closeDeposit,
+    openWithdraw,
+    closeWithdraw,
     setShowQuitModal,
     targetOutcome,
     gameId,
@@ -108,15 +112,24 @@ export default function GamePage() {
             </div>
           )}
           <BonusCountdown />
-          <motion.button
-            type="button"
-            animate={{ scale: [1, 1.04, 1] }}
-            transition={{ repeat: Infinity, duration: 2 }}
-            onClick={openDeposit}
-            className="rounded-full bg-gradient-to-r from-amber-400 to-yellow-600 px-6 py-2 font-bold text-black shadow-[0_0_24px_rgba(251,191,36,0.5)]"
-          >
-            Depositar
-          </motion.button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={openWithdraw}
+              className="rounded-full border border-emerald-500/50 px-5 py-2 text-sm font-semibold text-emerald-300"
+            >
+              Sacar
+            </button>
+            <motion.button
+              type="button"
+              animate={{ scale: [1, 1.04, 1] }}
+              transition={{ repeat: Infinity, duration: 2 }}
+              onClick={openDeposit}
+              className="rounded-full bg-gradient-to-r from-amber-400 to-yellow-600 px-6 py-2 font-bold text-black shadow-[0_0_24px_rgba(251,191,36,0.5)]"
+            >
+              Depositar
+            </motion.button>
+          </div>
         </div>
       </header>
 
@@ -163,6 +176,7 @@ export default function GamePage() {
       </main>
 
       <DepositModal open={isDepositOpen} onClose={closeDeposit} />
+      <WithdrawModal open={isWithdrawOpen} onClose={closeWithdraw} />
 
       {showQuitModal && (
         <motion.div

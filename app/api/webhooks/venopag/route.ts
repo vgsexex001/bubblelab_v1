@@ -98,6 +98,50 @@ export async function POST(request: NextRequest) {
       }
       break;
     }
+    case "payout.approved": {
+      const withdrawalId = event.data.metadata?.withdrawal_id;
+      if (supabase) {
+        await supabase
+          .from("withdrawal_requests")
+          .update({
+            status: "completed",
+            completed_at: new Date().toISOString(),
+          })
+          .eq("venopag_ref", venopagRef);
+        await supabase
+          .from("transactions")
+          .update({ status: "completed" })
+          .eq("venopag_ref", venopagRef);
+        if (userId) {
+          await supabase.from("behavioral_events").insert({
+            user_id: userId,
+            event_type: "withdrawal_completed",
+            payload_json: { withdrawal_id: withdrawalId, venopag_ref: venopagRef },
+          });
+        }
+      }
+      break;
+    }
+    case "payout.failed": {
+      if (supabase && userId) {
+        await supabase
+          .from("withdrawal_requests")
+          .update({
+            status: "failed",
+            failure_reason: event.data.failure_reason,
+          })
+          .eq("venopag_ref", venopagRef);
+        await supabase
+          .from("transactions")
+          .update({ status: "failed" })
+          .eq("venopag_ref", venopagRef);
+        await supabase.rpc("credit_balance", {
+          p_user_id: userId,
+          p_amount_cents: event.data.amount,
+        });
+      }
+      break;
+    }
     case "chargeback.initiated": {
       if (supabase && userId) {
         await supabase

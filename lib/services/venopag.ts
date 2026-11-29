@@ -44,7 +44,9 @@ export interface VenoPagWebhookEvent {
     | "payment.approved"
     | "payment.failed"
     | "payment.refunded"
-    | "chargeback.initiated";
+    | "chargeback.initiated"
+    | "payout.approved"
+    | "payout.failed";
   data: {
     payment_id: string;
     amount: number;
@@ -52,6 +54,22 @@ export interface VenoPagWebhookEvent {
     metadata?: Record<string, string>;
     failure_reason?: string;
   };
+}
+
+export interface CreatePayoutParams {
+  amountCents: number;
+  currency?: string;
+  pixKey: string;
+  metadata: Record<string, string>;
+  webhookUrl: string;
+  idempotencyKey?: string;
+}
+
+export interface VenoPagPayoutResponse {
+  id: string;
+  status: VenoPagPaymentStatus;
+  amount: number;
+  currency: string;
 }
 
 export class PaymentService {
@@ -130,6 +148,44 @@ export class PaymentService {
       return data;
     } catch (err) {
       throw this.wrapError(err, "getPaymentStatus");
+    }
+  }
+
+  async createPayout(params: CreatePayoutParams): Promise<VenoPagPayoutResponse> {
+    const idempotencyKey = params.idempotencyKey ?? generateIdempotencyKey();
+
+    if (!this.apiKey) {
+      if (process.env.NODE_ENV === "development") {
+        return {
+          id: `payout_mock_${idempotencyKey.slice(0, 8)}`,
+          status:
+            params.metadata.first_withdrawal === "true" ? "processing" : "approved",
+          amount: params.amountCents,
+          currency: params.currency ?? "BRL",
+        };
+      }
+      throw new Error("VENOPAG_API_KEY is not configured");
+    }
+
+    try {
+      const { data } = await this.client.post<VenoPagPayoutResponse>(
+        "/payouts",
+        {
+          amount: params.amountCents,
+          currency: params.currency ?? "BRL",
+          method: "pix",
+          destination: {
+            pix_key: params.pixKey,
+            type: "random",
+          },
+          metadata: params.metadata,
+          webhook_url: params.webhookUrl,
+        },
+        { headers: this.headers(idempotencyKey) }
+      );
+      return data;
+    } catch (err) {
+      throw this.wrapError(err, "createPayout");
     }
   }
 
