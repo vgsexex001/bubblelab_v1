@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useUiStore } from "@/stores/uiStore";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -10,6 +11,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function TopInstallBanner() {
+  const pathname = usePathname();
   const dismissed = useUiStore((s) => s.installBannerDismissed);
   const dismiss = useUiStore((s) => s.dismissInstallBanner);
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
@@ -25,7 +27,7 @@ export function TopInstallBanner() {
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
-  if (dismissed || !visible || !deferred) return null;
+  if (pathname === "/play" || dismissed || !visible || !deferred) return null;
 
   const install = async () => {
     await deferred.prompt();

@@ -17,7 +17,7 @@ export function AppHeader() {
 
   return (
     <header className="flex items-center justify-between gap-3 px-4 py-3">
-      <BubbleCashLogo size="sm" />
+      <BubbleCashLogo size="md" href="/play" />
       <div className="text-center">
         <p className="text-[10px] uppercase tracking-widest text-violet-300/60">Saldo</p>
         <p className="text-lg font-black text-magic-money drop-shadow-[0_0_12px_rgba(74,222,128,0.35)]">

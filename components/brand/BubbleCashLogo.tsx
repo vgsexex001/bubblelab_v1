@@ -7,17 +7,20 @@ interface BubbleCashLogoProps {
   className?: string;
 }
 
-const heights = { sm: 28, md: 36, lg: 44, hero: 76 };
+const heights = { sm: 32, md: 40, lg: 48, hero: 88 };
+const widthFactor = 3.2;
 
 export function BubbleCashLogo({ href = "/play", size = "md", className = "" }: BubbleCashLogoProps) {
   const h = heights[size];
+  const w = Math.round(h * widthFactor);
   const inner = (
     <Image
-      src="/assets/brand/logo.svg"
+      src="/assets/brand/logo-primary.webp"
       alt="Bubble Cash"
-      width={Math.round(h * 4.2)}
+      width={w}
       height={h}
-      className={className}
+      className={`h-auto w-auto object-contain ${className}`}
+      style={{ width: w, height: h }}
       priority
     />
   );

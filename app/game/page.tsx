@@ -41,9 +41,15 @@ function GameScreenInner() {
   const training = active || isTutorialUrl;
 
   return (
-    <div className="forest-bg relative min-h-screen pb-6">
+    <div className="relative min-h-screen overflow-hidden pb-6">
+      <div
+        className="pointer-events-none absolute inset-0 bg-cover bg-top opacity-95"
+        style={{ backgroundImage: "url(/assets/backgrounds/forest-arena.webp)" }}
+        aria-hidden
+      />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1a0a2e]/20 via-transparent to-[#0c0618]/70" aria-hidden />
       <GameHUD />
-      <main className="relative mx-auto mt-2 flex w-full max-w-lg justify-center px-2">
+      <main className="relative z-[1] mx-auto mt-2 flex w-full max-w-lg justify-center px-2">
         <GameEngineConnected trainingMode={training} />
       </main>
       <TutorialOverlay bootTraining={isTutorialUrl} />

@@ -13,6 +13,7 @@
     "test:unit": "npx tsx --test tests/financial/*.test.mjs tests/engine/*.test.mjs",
     "textures:game": "node scripts/generate-game-textures.mjs",
     "assets:optimize": "node scripts/optimize-assets.mjs",
+    "assets:refs": "node scripts/crop-reference-assets.mjs && node scripts/extract-reference-assets.mjs",
     "assets:audio": "bash scripts/generate-tutorial-audio.sh",
     "verify:env": "node scripts/verify-env.mjs",
     "deploy": "bash scripts/deploy-github-vercel.sh"

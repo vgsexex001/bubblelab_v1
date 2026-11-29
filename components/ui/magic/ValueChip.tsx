@@ -19,7 +19,10 @@ export function ValueChip({
           : "border-violet-400/25 bg-[#1a1030]/90 text-white/95 hover:border-violet-300/45"
       }`}
     >
-      {centsToBRLDisplay(cents).replace(",00", "")}
+      {(() => {
+        const n = cents / 100;
+        return Number.isInteger(n) ? `R$${n}` : centsToBRLDisplay(cents);
+      })()}
     </button>
   );
 }

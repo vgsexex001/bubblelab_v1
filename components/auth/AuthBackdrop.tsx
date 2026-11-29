@@ -10,7 +10,7 @@ export function AuthBackdrop({
   visualCompareId?: string;
 }) {
   return (
-    <div className="relative min-h-screen overflow-hidden">
+    <div className="relative min-h-screen overflow-hidden bg-[#0c0618]">
       <Image
         src="/assets/backgrounds/forest-auth.webp"
         alt=""
@@ -19,12 +19,12 @@ export function AuthBackdrop({
         className="object-cover object-top"
         sizes="100vw"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#1a0a2e]/35 via-[#0c0618]/50 to-[#0c0618]/88" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#1a0a2e]/20 via-transparent to-[#0c0618]/90" />
       <div
-        className="relative mx-auto flex min-h-screen max-w-md flex-col items-center px-4 pb-8 pt-6"
+        className="relative mx-auto flex min-h-screen w-full max-w-[390px] flex-col items-center px-4 pb-6 pt-4"
         data-visual={visualCompareId}
       >
-        <BubbleCashLogo href="/" size="hero" className="mb-4 w-[min(88vw,300px)] drop-shadow-[0_8px_24px_rgba(124,58,237,0.45)]" />
+        <BubbleCashLogo href="/" size="hero" className="mb-2 w-[min(80vw,270px)] drop-shadow-[0_10px_28px_rgba(124,58,237,0.5)]" />
         {children}
       </div>
     </div>

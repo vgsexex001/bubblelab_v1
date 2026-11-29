@@ -1,8 +1,11 @@
 {
-  "mismatchPixels": 87899,
-  "mismatchRatio": 0.26704034512091385,
-  "viewport": {
-    "VIEW_W": 390,
-    "VIEW_H": 844
-  }
+  "mismatchPixels": 72816,
+  "mismatchRatio": 0.4509847640282423,
+  "mode": "roi-cropped",
+  "refSize": {
+    "refW": 390,
+    "refH": 414,
+    "compareH": 414
+  },
+  "limit": 0.05
 }
