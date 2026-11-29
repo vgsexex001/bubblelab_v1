@@ -38,6 +38,12 @@ npm run dev
 | `ADMIN_EMAILS` | Acesso `/admin` |
 | `WITHDRAW_FAST_DEV` | Primeiro saque ~2 min em dev |
 
+## Produção (Vercel)
+
+**URL:** [https://bubblelab-six.vercel.app](https://bubblelab-six.vercel.app)
+
+Projeto: `vgsexex001s-projects/bubblelab`. Cron diário (`0 8 * * *`) por limite do plano Hobby.
+
 ## Deploy (Vercel)
 
 ```bash
