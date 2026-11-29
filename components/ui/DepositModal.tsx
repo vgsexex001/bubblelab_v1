@@ -118,6 +118,7 @@ export function DepositModal({ open, onClose, defaultAmountCents = 2000 }: Depos
           <motion.div
             role="dialog"
             aria-labelledby="deposit-title"
+            data-visual="compare-deposit"
             className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-violet-400/25 bg-[#12061f] shadow-magic sm:rounded-3xl"
             initial={{ y: 40 }}
             animate={{ y: 0 }}

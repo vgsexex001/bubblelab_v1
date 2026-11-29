@@ -16,7 +16,7 @@ declare -A LINES=(
 for key in welcome aim progress bomb stone done; do
   mp3="$OUT/${key}.mp3"
   ogg="$OUT/${key}.ogg"
-  edge-tts --voice pt-BR-FranciscaNeural --write-media "$mp3" --text "${LINES[$key]}"
+  edge-tts --voice pt-BR-ThalitaMultilingualNeural --write-media "$mp3" --text "${LINES[$key]}"
   ffmpeg -y -i "$mp3" -c:a libopus -b:a 72k "$ogg" -loglevel error
 done
 

@@ -15,8 +15,8 @@ export function ValueChip({
       onClick={onClick}
       className={`rounded-2xl border px-2 py-3 text-sm font-bold transition active:scale-[0.97] ${
         selected
-          ? "border-cyan-300/80 bg-cyan-400/20 text-white shadow-[0_0_16px_rgba(34,211,238,0.25)]"
-          : "border-violet-400/20 bg-[#1a0a2e]/80 text-violet-100/90 hover:border-violet-300/40"
+          ? "border-cyan-200/90 bg-[#b8e8f8] text-[#0c0618] shadow-[0_0_14px_rgba(34,211,238,0.35)]"
+          : "border-violet-400/25 bg-[#1a1030]/90 text-white/95 hover:border-violet-300/45"
       }`}
     >
       {centsToBRLDisplay(cents).replace(",00", "")}

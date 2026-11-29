@@ -3,7 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = process.env.PORT ?? "3099";
 
 export default defineConfig({
-  testDir: "tests/visual",
+  testDir: "tests",
+  testMatch: [/\.spec\.ts$/],
   fullyParallel: false,
   retries: 0,
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],

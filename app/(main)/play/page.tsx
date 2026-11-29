@@ -29,9 +29,10 @@ export default function PlayPage() {
 
   return (
     <>
-      <AppHeader />
+      <div data-visual="compare-play">
+        <AppHeader />
 
-      <div className="px-4">
+        <div className="px-4">
         <PlayHeroBanner />
 
         <MagicCard className="mt-4">
@@ -69,6 +70,7 @@ export default function PlayPage() {
             </button>
           </div>
         </MagicCard>
+        </div>
       </div>
 
       <DepositModal open={isDepositOpen} onClose={closeDeposit} defaultAmountCents={entryStakeCents} />

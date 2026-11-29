@@ -34,7 +34,7 @@ export default function LoginPage() {
   };
 
   return (
-    <AuthBackdrop>
+    <AuthBackdrop visualCompareId="compare-login">
       <MagicCard className="w-full">
         <h1 className="text-center text-2xl font-bold text-white">Bem-vindo de volta</h1>
         <p className="mt-2 text-center text-sm text-violet-200/65">

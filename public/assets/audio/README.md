@@ -2,7 +2,11 @@
 
 ## Tutorial (narração)
 
-Arquivos atuais em `tutorial/` foram gerados por pipeline local (`scripts/generate-tutorial-audio.sh`) com voz **Microsoft Francisca (pt-BR)** via Edge TTS + exportação **OGG/Opus** para compatibilidade com Safari iOS, e **MP3** como fallback.
+Arquivos atuais em `tutorial/` foram gerados por `scripts/generate-tutorial-audio.sh` com voz **Microsoft Thalita Multilingual (pt-BR)** via Edge TTS + **OGG/Opus** (Safari iOS) e **MP3** como fallback.
+
+## SFX de gameplay
+
+Arquivos em `sfx/*.ogg` são gerados por `scripts/generate-sfx.sh` e reproduzidos por `lib/audio/soundManager.ts` (com fallback sintético se o decode falhar).
 
 Para substituir por locução profissional de estúdio, grave no mesmo padrão de nome:
 

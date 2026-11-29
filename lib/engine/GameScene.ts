@@ -53,6 +53,7 @@ export class GameScene extends Phaser.Scene {
   private dangerLineY = 0;
   private popEmitter?: Phaser.GameObjects.Particles.ParticleEmitter;
   private bombFlash?: Phaser.GameObjects.Particles.ParticleEmitter;
+  private companion?: Phaser.GameObjects.Sprite;
 
   constructor() {
     super({ key: "GameScene" });
@@ -64,12 +65,19 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload() {
-    if (this.textures.exists("arena-bg")) return;
-    this.load.image("arena-bg", asset.backgrounds.forestArena);
-    (Object.values(TEXTURE) as string[]).forEach((key) => {
-      const file = key.replace("bubble-", "");
-      this.load.image(key, `/assets/game/bubble-${file}.svg`);
-    });
+    if (!this.textures.exists("arena-bg")) {
+      this.load.image("arena-bg", asset.backgrounds.forestArena);
+      (Object.values(TEXTURE) as string[]).forEach((key) => {
+        const file = key.replace("bubble-", "");
+        this.load.image(key, `/assets/game/bubble-${file}.svg`);
+      });
+    }
+    if (!this.textures.exists("companion")) {
+      this.load.spritesheet("companion", "/assets/characters/witch-companion-sheet.jpg", {
+        frameWidth: 320,
+        frameHeight: 720,
+      });
+    }
   }
 
   create() {
@@ -115,6 +123,7 @@ export class GameScene extends Phaser.Scene {
     this.currentKind = this.randomColor();
     this.nextKind = this.randomColor();
     this.drawShooter();
+    this.spawnCompanion();
     this.ghostLine = this.add.graphics().setDepth(15);
     this.drawDangerLine();
 
@@ -230,6 +239,51 @@ export class GameScene extends Phaser.Scene {
     const img = this.add.image(x, y, key).setDisplaySize(BUBBLE_RADIUS * 2.15, BUBBLE_RADIUS * 2.15);
     img.setDepth(8);
     return img;
+  }
+
+  private spawnCompanion() {
+    if (!this.textures.exists("companion")) return;
+
+    if (!this.anims.exists("companion-idle")) {
+      this.anims.create({
+        key: "companion-idle",
+        frames: this.anims.generateFrameNumbers("companion", { start: 0, end: 3 }),
+        frameRate: 5,
+        repeat: -1,
+      });
+    }
+    if (!this.anims.exists("companion-cheer")) {
+      this.anims.create({
+        key: "companion-cheer",
+        frames: this.anims.generateFrameNumbers("companion", { start: 0, end: 3 }),
+        frameRate: 10,
+        repeat: 2,
+      });
+    }
+
+    const x = 42;
+    const y = this.shooterY - 36;
+    this.companion = this.add.sprite(x, y, "companion", 0);
+    this.companion.setScale(0.11);
+    this.companion.setDepth(13);
+    this.companion.play("companion-idle");
+
+    this.tweens.add({
+      targets: this.companion,
+      y: y - 5,
+      duration: 1200,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+  }
+
+  private cheerCompanion() {
+    if (!this.companion) return;
+    this.companion.play("companion-cheer");
+    this.companion.once("animationcomplete", () => {
+      this.companion?.play("companion-idle");
+    });
   }
 
   private drawShooter() {
@@ -424,6 +478,7 @@ export class GameScene extends Phaser.Scene {
     const matches = this.floodSameColor(row, col);
     if (matches.length >= 3) {
       this.callbacks.onPlaySound?.(matches.length > 4 ? "combo" : "pop");
+      this.cheerCompanion();
       matches.forEach(({ r, c }) => this.burstCell(r, c));
       this.dropFloatingClusters();
     }
@@ -503,6 +558,7 @@ export class GameScene extends Phaser.Scene {
 
   private explodeBomb(row: number, col: number) {
     this.callbacks.onPlaySound?.("bomb");
+    this.cheerCompanion();
     const cell = this.grid[row][col];
     if (cell) this.bombFlash?.explode(18, cell.sprite.x, cell.sprite.y);
 

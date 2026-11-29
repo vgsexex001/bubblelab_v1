@@ -4,7 +4,18 @@ import type { SfxKind } from "@/lib/engine/types";
 
 export type { SfxKind };
 
+const SFX_URL: Record<SfxKind, string> = {
+  shoot: "/assets/audio/sfx/shoot.ogg",
+  pop: "/assets/audio/sfx/pop.ogg",
+  combo: "/assets/audio/sfx/combo.ogg",
+  bomb: "/assets/audio/sfx/bomb.ogg",
+  roundEnd: "/assets/audio/sfx/roundEnd.ogg",
+  tap: "/assets/audio/sfx/tap.ogg",
+};
+
 let ctx: AudioContext | null = null;
+const bufferCache: Partial<Record<SfxKind, AudioBuffer>> = {};
+let preloadStarted = false;
 
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -31,6 +42,56 @@ function tone(
   g.connect(audio.destination);
   osc.start(audio.currentTime + when);
   osc.stop(audio.currentTime + when + duration);
+}
+
+function fallbackSfx(kind: SfxKind) {
+  switch (kind) {
+    case "shoot":
+      tone(520, 0.06, "square", 0.05);
+      tone(780, 0.04, "sine", 0.03, 0.02);
+      break;
+    case "pop":
+      tone(420, 0.08, "sine", 0.06);
+      break;
+    case "combo":
+      tone(740, 0.1, "sine", 0.07);
+      break;
+    case "bomb":
+      tone(120, 0.25, "sawtooth", 0.09);
+      break;
+    case "roundEnd":
+      tone(330, 0.15, "sine", 0.06);
+      break;
+    case "tap":
+      tone(880, 0.03, "sine", 0.025);
+      break;
+    default:
+      break;
+  }
+}
+
+async function loadSfxBuffers() {
+  const audio = getCtx();
+  if (!audio) return;
+  await Promise.all(
+    (Object.entries(SFX_URL) as [SfxKind, string][]).map(async ([kind, url]) => {
+      if (bufferCache[kind]) return;
+      try {
+        const res = await fetch(url, { cache: "force-cache" });
+        if (!res.ok) return;
+        const raw = await res.arrayBuffer();
+        bufferCache[kind] = await audio.decodeAudioData(raw.slice(0));
+      } catch {
+        /* usa fallback sintético até o buffer existir */
+      }
+    })
+  );
+}
+
+export function preloadSfx() {
+  if (preloadStarted || typeof window === "undefined") return;
+  preloadStarted = true;
+  void loadSfxBuffers();
 }
 
 let musicNodes: { osc: OscillatorNode; g: GainNode } | null = null;
@@ -72,40 +133,33 @@ export function stopAmbientMusic() {
   musicNodes = null;
 }
 
-export function playSfx(kind: SfxKind) {
+function playBuffer(kind: SfxKind, volume = 0.55) {
+  const audio = getCtx();
+  const buf = bufferCache[kind];
+  if (!audio || !buf) return false;
+  const src = audio.createBufferSource();
+  const g = audio.createGain();
+  src.buffer = buf;
+  g.gain.value = volume;
+  src.connect(g);
+  g.connect(audio.destination);
+  src.start();
+  return true;
+}
+
+export function playSfx(kind: SfxKind, volume = 0.55) {
   const audio = getCtx();
   if (!audio) return;
   if (audio.state === "suspended") void audio.resume();
-
-  switch (kind) {
-    case "shoot":
-      tone(520, 0.06, "square", 0.05);
-      tone(780, 0.04, "sine", 0.03, 0.02);
-      break;
-    case "pop":
-      tone(420, 0.08, "sine", 0.06);
-      tone(280, 0.1, "triangle", 0.04, 0.03);
-      break;
-    case "combo":
-      tone(600, 0.07, "sine", 0.07);
-      tone(900, 0.08, "sine", 0.05, 0.05);
-      break;
-    case "bomb":
-      tone(120, 0.25, "sawtooth", 0.09);
-      tone(80, 0.3, "square", 0.06, 0.05);
-      break;
-    case "roundEnd":
-      tone(330, 0.15, "sine", 0.06);
-      break;
-    case "tap":
-      tone(880, 0.03, "sine", 0.025);
-      break;
-    default:
-      break;
-  }
+  preloadSfx();
+  if (playBuffer(kind, volume)) return;
+  void loadSfxBuffers().then(() => {
+    if (!playBuffer(kind, volume)) fallbackSfx(kind);
+  });
 }
 
 export function resumeAudioContext() {
   const audio = getCtx();
   if (audio?.state === "suspended") void audio.resume();
+  preloadSfx();
 }

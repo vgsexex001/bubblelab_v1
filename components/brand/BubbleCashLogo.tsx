@@ -3,11 +3,11 @@ import Link from "next/link";
 
 interface BubbleCashLogoProps {
   href?: string;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "hero";
   className?: string;
 }
 
-const heights = { sm: 28, md: 36, lg: 44 };
+const heights = { sm: 28, md: 36, lg: 44, hero: 76 };
 
 export function BubbleCashLogo({ href = "/play", size = "md", className = "" }: BubbleCashLogoProps) {
   const h = heights[size];

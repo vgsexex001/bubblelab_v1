@@ -1,12 +1,15 @@
-# Relatórios Pixelmatch
+# Relatórios Pixelmatch (Fase 13)
 
-Gerado por `tests/visual/compare-references.spec.ts`.
+Gerado por `tests/visual/compare-references.spec.ts` no modo **ROI** (`tests/visual/refs-cropped`).
 
-Cada caso produz:
+Cada caso produz, por viewport (`375`, `390`, `402`, `430`):
 
-- `*-current.png` — captura normalizada (390×844)
-- `*-ref.png` — referência do anexo redimensionada
+- `*-current.png` — captura do elemento `data-visual`
+- `*-ref.png` — referência recortada (sem chrome Safari)
 - `*-diff.png` — mapa de diferenças
-- `*-report.json` — `mismatchRatio` (0–1)
+- `*-report.json` — `mismatchRatio` (0–1), modo `roi-cropped`
 
-Limiar de regressão no teste: **68%** de pixels divergentes (referências são screenshots de browser com chrome; o app usa viewport limpo). Ajuste fino visual deve reduzir gradualmente esse índice.
+**Meta Fase 13:** `mismatchRatio < 0.05` (5%).  
+**Última medição (390):** login ~52%, signup ~31%, play ~68%, deposit ~36% — ver `390/*-report.json`.
+
+Ajustes finos exigem alinhar ROIs, fundos (`forest-auth.webp` vs arte do anexo) e tipografia do design system.

@@ -38,7 +38,7 @@ export function SignupForm() {
   };
 
   return (
-    <AuthBackdrop>
+    <AuthBackdrop visualCompareId="compare-signup">
       <MagicCard className="w-full">
         <h1 className="text-center text-2xl font-bold text-white">Criar conta</h1>
         <p className="mt-2 text-center text-sm text-violet-200/65">
