@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "verify:env": "node scripts/verify-env.mjs"
+    "verify:env": "node scripts/verify-env.mjs",
+    "deploy": "bash scripts/deploy-github-vercel.sh"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

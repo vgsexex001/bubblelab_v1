@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 OWNER="${GITHUB_OWNER:-vgsexex001}"
-REPO="${GITHUB_REPO:-bubblelab}"
+REPO="${GITHUB_REPO:-bubblelab_v1}"
 BRANCH="${GITHUB_BRANCH:-main}"
 
 if [[ -z "${GITHUB_TOKEN:-}" ]]; then
