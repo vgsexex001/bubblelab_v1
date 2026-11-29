@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "portrait",
     lang: "pt-BR",
     icons: [
-      { src: "/assets/brand/icon-192.jpg", sizes: "192x192", type: "image/jpeg" },
-      { src: "/assets/brand/icon-512.jpg", sizes: "512x512", type: "image/jpeg" },
+      { src: "/assets/brand/icon-192.webp", sizes: "192x192", type: "image/webp" },
+      { src: "/assets/brand/icon-512.webp", sizes: "512x512", type: "image/webp" },
     ],
   };
 }

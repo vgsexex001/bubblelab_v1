@@ -40,15 +40,14 @@ export const useTutorialStore = create<TutorialStore>()(
       skip: () => set({ active: false, step: "done", completed: true }),
       next: () => {
         const step = nextStep(get().step);
-        if (step === "done") {
-          set({ active: false, step: "done", completed: true });
-        } else {
-          set({ step });
-        }
+        set({ step });
       },
       goTo: (step) => set({ step }),
       resetForTraining: () => set({ active: true, step: "welcome", completed: false }),
     }),
-    { name: "bubblecash-tutorial" }
+    {
+      name: "bubblecash-tutorial",
+      partialize: (state) => ({ completed: state.completed }),
+    }
   )
 );

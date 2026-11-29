@@ -5,7 +5,7 @@ import { BubbleCashLogo } from "@/components/brand/BubbleCashLogo";
 export default function LandingPage() {
   return (
     <div className="relative min-h-screen text-white">
-      <Image src="/assets/backgrounds/forest-auth.jpg" alt="" fill className="object-cover" priority />
+      <Image src="/assets/backgrounds/forest-auth.webp" alt="" fill className="object-cover" priority />
       <div className="absolute inset-0 bg-[#0c0618]/70" />
       <div className="relative">
       <header className="flex items-center justify-between px-4 py-4">
@@ -36,7 +36,7 @@ export default function LandingPage() {
 
         <div className="glass-card glow-border relative mt-8 overflow-hidden rounded-3xl">
           <Image
-            src="/assets/ui/hero-play-banner.jpg"
+            src="/assets/ui/hero-play-banner.webp"
             alt="Bubble shooter mágico"
             width={800}
             height={480}

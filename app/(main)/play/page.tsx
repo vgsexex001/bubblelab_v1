@@ -80,7 +80,7 @@ function PlayHeroBanner() {
   return (
     <div className="relative overflow-hidden rounded-3xl border border-violet-400/30 shadow-magic">
       <Image
-        src="/assets/ui/hero-play-banner.jpg"
+        src="/assets/ui/hero-play-banner.webp"
         alt="Estoure as bolhas e ganhe"
         width={800}
         height={320}

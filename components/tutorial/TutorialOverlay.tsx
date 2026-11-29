@@ -6,18 +6,32 @@ import { TUTORIAL_COPY } from "@/lib/tutorial/script";
 import { useTutorialVoice } from "@/hooks/useTutorialVoice";
 import { PrimaryCTA } from "@/components/ui/magic/PrimaryCTA";
 import { motion, AnimatePresence } from "framer-motion";
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
-export function TutorialOverlay({ onStartGame }: { onStartGame?: () => void }) {
-  const { active, step, next, skip, goTo } = useTutorialStore();
-  useTutorialVoice(active ? step : null, active);
+export function TutorialOverlay({
+  onStartGame,
+  bootTraining = false,
+}: {
+  onStartGame?: () => void;
+  bootTraining?: boolean;
+}) {
+  const { active, step, next, skip, start } = useTutorialStore();
+  const [replayKey, setReplayKey] = useState(0);
+
+  useEffect(() => {
+    if (bootTraining && !active) {
+      start();
+    }
+  }, [bootTraining, active, start]);
+
+  useTutorialVoice(active ? step : null, active, replayKey);
 
   if (!active) return null;
 
   const copy = TUTORIAL_COPY[step];
 
   const repeatStep = () => {
-    goTo(step);
+    setReplayKey((k) => k + 1);
   };
 
   if (step === "welcome") {
@@ -35,7 +49,7 @@ export function TutorialOverlay({ onStartGame }: { onStartGame?: () => void }) {
           >
             <div className="rounded-[1.35rem] bg-gradient-to-b from-violet-900/90 to-[#1a0a2e] p-4">
               <Image
-                src="/assets/ui/hero-play-banner.jpg"
+                src="/assets/ui/hero-play-banner.webp"
                 alt=""
                 width={400}
                 height={120}

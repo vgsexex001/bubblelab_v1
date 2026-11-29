@@ -6,7 +6,7 @@ export function AuthBackdrop({ children }: { children: ReactNode }) {
   return (
     <div className="relative min-h-screen overflow-hidden">
       <Image
-        src="/assets/backgrounds/forest-auth.jpg"
+        src="/assets/backgrounds/forest-auth.webp"
         alt=""
         fill
         priority

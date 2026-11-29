@@ -136,7 +136,7 @@ export function DepositModal({ open, onClose, defaultAmountCents = 2000 }: Depos
 
             <div className="relative overflow-hidden rounded-t-3xl sm:rounded-t-3xl">
               <Image
-                src="/assets/ui/deposit-banner.jpg"
+                src="/assets/ui/deposit-banner.webp"
                 alt=""
                 width={800}
                 height={200}

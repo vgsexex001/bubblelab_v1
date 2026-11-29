@@ -31,20 +31,14 @@ function GameScreenInner() {
   const isWithdrawOpen = useGameStore((s) => s.isWithdrawOpen);
   const closeDeposit = useGameStore((s) => s.closeDeposit);
   const closeWithdraw = useGameStore((s) => s.closeWithdraw);
-  const { start, completed, active } = useTutorialStore();
+  const { active } = useTutorialStore();
+  const isTutorialUrl = searchParams.get("tutorial") === "1";
 
   useEffect(() => {
     if (profile) applyProfileStore(profile);
   }, [profile, applyProfileStore]);
 
-  useEffect(() => {
-    const tutorial = searchParams.get("tutorial");
-    if (tutorial === "1" && !completed) {
-      start();
-    }
-  }, [searchParams, start, completed]);
-
-  const training = active || searchParams.get("tutorial") === "1";
+  const training = active || isTutorialUrl;
 
   return (
     <div className="forest-bg relative min-h-screen pb-6">
@@ -52,7 +46,7 @@ function GameScreenInner() {
       <main className="relative mx-auto mt-2 flex w-full max-w-lg justify-center px-2">
         <GameEngineConnected trainingMode={training} />
       </main>
-      <TutorialOverlay />
+      <TutorialOverlay bootTraining={isTutorialUrl} />
       <DepositModal open={isDepositOpen} onClose={closeDeposit} />
       <WithdrawModal open={isWithdrawOpen} onClose={closeWithdraw} />
     </div>
