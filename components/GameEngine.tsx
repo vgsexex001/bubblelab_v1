@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type Phaser from "phaser";
 import { bootBubbleLabGame } from "@/lib/engine/GameScene";
 import type { TargetOutcome } from "@/lib/engine/types";
 import { useGameStore } from "@/stores/gameStore";
+import { resolveRound, startRound } from "@/lib/api/roundClient";
 
 interface GameEngineProps {
   width?: number;
@@ -29,16 +30,20 @@ export function GameEngine({
   useEffect(() => {
     if (!containerRef.current || gameRef.current) return;
 
-    gameRef.current = bootBubbleLabGame(containerRef.current, {
-      width,
-      height,
-      targetOutcome,
-      multiplier,
-    }, {
-      onNearMiss,
-      onOutcome,
-      onShotFired: () => {},
-    });
+    gameRef.current = bootBubbleLabGame(
+      containerRef.current,
+      {
+        width,
+        height,
+        targetOutcome,
+        multiplier,
+      },
+      {
+        onNearMiss,
+        onOutcome,
+        onShotFired: () => {},
+      }
+    );
 
     return () => {
       gameRef.current?.destroy(true);
@@ -68,25 +73,90 @@ export function GameEngine({
 export function GameEngineConnected() {
   const targetOutcome = useGameStore((s) => s.targetOutcome);
   const multiplier = useGameStore((s) => s.multiplier);
+  const gameId = useGameStore((s) => s.gameId);
+  const roundLoading = useGameStore((s) => s.roundLoading);
   const bumpHeat = useGameStore((s) => s.bumpHeat);
   const crashHeat = useGameStore((s) => s.crashHeat);
   const setBalance = useGameStore((s) => s.setBalance);
-  const balanceCents = useGameStore((s) => s.balanceCents);
+  const setTargetOutcome = useGameStore((s) => s.setTargetOutcome);
+  const setGameId = useGameStore((s) => s.setGameId);
+  const setRoundLoading = useGameStore((s) => s.setRoundLoading);
 
-  const handleOutcome = (outcome: TargetOutcome, score: number) => {
-    if (outcome === "win" || outcome === "jackpot") {
-      bumpHeat();
-      setBalance(balanceCents + score);
-    } else if (outcome === "loss") {
-      crashHeat();
+  const resolvingRef = useRef(false);
+
+  const loadRound = useCallback(async () => {
+    setRoundLoading(true);
+    try {
+      const mult = useGameStore.getState().multiplier;
+      const data = await startRound(mult);
+      setGameId(data.gameId);
+      setTargetOutcome(data.targetOutcome);
+      if (typeof data.balanceCents === "number") {
+        setBalance(data.balanceCents);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setRoundLoading(false);
     }
-  };
+  }, [setBalance, setGameId, setRoundLoading, setTargetOutcome]);
+
+  useEffect(() => {
+    loadRound();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleNearMiss = useCallback(() => {
+    useGameStore.setState({ nearMissActive: true });
+  }, []);
+
+  const handleOutcome = useCallback(
+    async (outcome: TargetOutcome, score: number) => {
+      void score;
+      if (!gameId || resolvingRef.current) return;
+      resolvingRef.current = true;
+
+      try {
+        const result = await resolveRound(gameId, outcome);
+
+        if (result.outcome === "win" || result.outcome === "jackpot") {
+          bumpHeat();
+        } else if (result.outcome === "loss") {
+          crashHeat();
+        }
+
+        if (typeof result.balanceCents === "number") {
+          setBalance(result.balanceCents);
+        } else if (result.payoutCents > 0) {
+          useGameStore.setState((s) => ({
+            balanceCents: s.balanceCents + result.payoutCents,
+            sessionScore: s.sessionScore + result.payoutCents,
+          }));
+        }
+
+      } catch (e) {
+        console.error(e);
+      } finally {
+        resolvingRef.current = false;
+        await loadRound();
+      }
+    },
+    [gameId, bumpHeat, crashHeat, setBalance, loadRound]
+  );
+
+  if (roundLoading && !gameId) {
+    return (
+      <div className="flex h-[520px] w-full max-w-[640px] items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900/50 text-zinc-400">
+        Preparando rodada...
+      </div>
+    );
+  }
 
   return (
     <GameEngine
       targetOutcome={targetOutcome}
       multiplier={multiplier}
-      onNearMiss={() => useGameStore.setState({ nearMissActive: true })}
+      onNearMiss={handleNearMiss}
       onOutcome={handleOutcome}
     />
   );

@@ -8,6 +8,7 @@ import {
   type PaymentMethod,
 } from "@/lib/utils/paymentUtils";
 import { useGameStore } from "@/stores/gameStore";
+import { useUserContext } from "@/components/providers/UserProvider";
 import type { VenoPagPaymentResponse } from "@/lib/services/venopag";
 
 interface DepositModalProps {
@@ -16,6 +17,7 @@ interface DepositModalProps {
 }
 
 export function DepositModal({ open, onClose }: DepositModalProps) {
+  const { isAuthenticated } = useUserContext();
   const setBalance = useGameStore((s) => s.setBalance);
   const balanceCents = useGameStore((s) => s.balanceCents);
 
@@ -41,6 +43,10 @@ export function DepositModal({ open, onClose }: DepositModalProps) {
 
   const submitDeposit = async () => {
     if (loading) return;
+    if (!isAuthenticated) {
+      setError("Entre na sua conta para depositar (login vincula a carteira).");
+      return;
+    }
     setLoading(true);
     setError(null);
 

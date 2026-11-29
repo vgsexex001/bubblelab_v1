@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAuthUser } from "@/lib/auth/session";
 import { getPaymentService } from "@/lib/services/venopag";
 import { generateIdempotencyKey, type PaymentMethod } from "@/lib/utils/paymentUtils";
 
@@ -21,13 +22,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Valor inválido" }, { status: 400 });
   }
 
+  const authUser = await getAuthUser();
   const idempotencyKey = generateIdempotencyKey();
-  const userId = body.userId ?? "demo-user";
+  const userId = authUser?.id ?? body.userId;
+  if (!userId) {
+    return NextResponse.json(
+      { error: "Faça login para depositar com carteira vinculada" },
+      { status: 401 }
+    );
+  }
   const origin = request.nextUrl.origin;
 
   const customer = body.customer ?? {
-    name: "Jogador Demo",
-    email: "demo@bubblelab.local",
+    name: authUser?.user_metadata?.username ?? "Jogador",
+    email: authUser?.email ?? "demo@bubblelab.local",
     cpf: "000.000.000-00",
   };
 

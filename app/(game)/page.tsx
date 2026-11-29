@@ -6,8 +6,9 @@ import { motion } from "framer-motion";
 import { DepositModal } from "@/components/ui/DepositModal";
 import { LiveTicker } from "@/components/ui/LiveTicker";
 import { centsToBRLDisplay, MIN_WITHDRAWAL_CENTS } from "@/lib/utils/paymentUtils";
+import Link from "next/link";
 import { useGameStore } from "@/stores/gameStore";
-import type { TargetOutcome } from "@/lib/engine/types";
+import { useUserContext } from "@/components/providers/UserProvider";
 
 const GameEngineConnected = dynamic(
   () => import("@/components/GameEngine").then((m) => m.GameEngineConnected),
@@ -33,18 +34,8 @@ function BonusCountdown() {
   );
 }
 
-/** Determina resultado no cliente para demo; em produção, chamar API com house edge. */
-function rollTargetOutcome(lossStreak: number): TargetOutcome {
-  if (lossStreak >= 10) {
-    return Math.random() < 0.35 ? "jackpot" : "win";
-  }
-  const r = Math.random();
-  if (r < 0.08) return "near_miss";
-  if (r < 0.42) return "win";
-  return "loss";
-}
-
 export default function GamePage() {
+  const { user, profile, signOut, loading: authLoading } = useUserContext();
   const {
     balanceCents,
     level,
@@ -56,15 +47,16 @@ export default function GamePage() {
     openDeposit,
     closeDeposit,
     setShowQuitModal,
-    setTargetOutcome,
     targetOutcome,
+    gameId,
+    applyProfile,
   } = useGameStore();
 
-  const [lossStreak] = useState(0);
-
   useEffect(() => {
-    setTargetOutcome(rollTargetOutcome(lossStreak));
-  }, [lossStreak, setTargetOutcome]);
+    if (profile) {
+      applyProfile(profile);
+    }
+  }, [profile, applyProfile]);
 
   const gapToWithdraw = MIN_WITHDRAWAL_CENTS - balanceCents;
 
@@ -94,6 +86,27 @@ export default function GamePage() {
         </div>
 
         <div className="flex flex-col items-end gap-2">
+          {!authLoading && (
+            <div className="text-right text-xs text-zinc-500">
+              {user ? (
+                <>
+                  <span className="text-zinc-300">{profile?.username ?? user.email}</span>
+                  {" · "}
+                  <button type="button" onClick={() => signOut()} className="text-purple-400 underline">
+                    Sair
+                  </button>
+                  {" · "}
+                  <Link href="/admin" className="text-zinc-400 underline">
+                    Admin
+                  </Link>
+                </>
+              ) : (
+                <Link href="/login" className="text-purple-400 underline">
+                  Entrar / vincular carteira
+                </Link>
+              )}
+            </div>
+          )}
           <BonusCountdown />
           <motion.button
             type="button"
@@ -114,7 +127,9 @@ export default function GamePage() {
             <p className="text-4xl font-black text-orange-400">x{multiplier}</p>
           </div>
           <p className="text-xs text-zinc-500">
-            Resultado da rodada (demo):{" "}
+            Rodada: <span className="text-white">{gameId?.slice(0, 8) ?? "—"}</span>
+            <br />
+            Resultado (servidor):{" "}
             <span className="text-white">{targetOutcome}</span>
           </p>
           {gapToWithdraw > 0 && gapToWithdraw <= 100 && (

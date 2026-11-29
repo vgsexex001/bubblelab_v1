@@ -10,6 +10,8 @@ interface GameStore {
   multiplier: HeatTier;
   heatStreak: number;
   targetOutcome: TargetOutcome;
+  gameId: string | null;
+  roundLoading: boolean;
   isDepositOpen: boolean;
   showQuitModal: boolean;
   totalInvestedCents: number;
@@ -17,6 +19,12 @@ interface GameStore {
   nearMissActive: boolean;
 
   setBalance: (cents: number) => void;
+  setGameId: (id: string | null) => void;
+  setRoundLoading: (v: boolean) => void;
+  applyProfile: (p: {
+    balance_cents: number;
+    total_invested_cents?: number;
+  }) => void;
   openDeposit: () => void;
   closeDeposit: () => void;
   bumpHeat: () => void;
@@ -39,6 +47,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   multiplier: 1,
   heatStreak: 0,
   targetOutcome: "win",
+  gameId: null,
+  roundLoading: true,
   isDepositOpen: false,
   showQuitModal: false,
   totalInvestedCents: 15000,
@@ -46,6 +56,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
   nearMissActive: false,
 
   setBalance: (cents) => set({ balanceCents: cents }),
+  setGameId: (id) => set({ gameId: id }),
+  setRoundLoading: (v) => set({ roundLoading: v }),
+  applyProfile: (p) =>
+    set({
+      balanceCents: p.balance_cents,
+      totalInvestedCents: p.total_invested_cents ?? get().totalInvestedCents,
+    }),
   openDeposit: () => set({ isDepositOpen: true }),
   closeDeposit: () => set({ isDepositOpen: false }),
 
