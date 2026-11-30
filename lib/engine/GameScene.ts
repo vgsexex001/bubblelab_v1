@@ -8,13 +8,25 @@ import type {
 } from "@/lib/engine/types";
 import { asset } from "@/lib/assets/paths";
 import { firstBubbleHitOnPath, traceAim } from "@/lib/engine/aimPhysics";
-import { GRID_COLS, GRID_PAD, GRID_ROWS, bubbleRadiusFor } from "@/lib/engine/gridFit.mjs";
+import { GRID_COLS, GRID_ROWS } from "@/lib/engine/gridFit.mjs";
 
 const COLORS: BubbleColor[] = ["red", "green", "blue", "yellow", "purple", "orange"];
 
 const ROWS = GRID_ROWS;
 const COLS = GRID_COLS;
-const GRID_OFFSET_Y = 52;
+
+/** Frações medidas na arte da arena (moldura, céu jogável e anéis do lançador). */
+const ARENA = {
+  playLeft: 0.085,
+  playRight: 0.915,
+  playTop: 0.15,
+  playBottom: 0.7,
+  shooterX: 0.5,
+  shooterY: 0.842,
+  nextX: 0.78,
+  nextY: 0.855,
+  mascotX: 0.2,
+};
 
 const TEXTURE: Record<BubbleKind, string> = {
   red: "bubble-red",
@@ -52,7 +64,14 @@ export class GameScene extends Phaser.Scene {
   private dangerLineY = 0;
   private popEmitter?: Phaser.GameObjects.Particles.ParticleEmitter;
   private bombFlash?: Phaser.GameObjects.Particles.ParticleEmitter;
-  private companion?: Phaser.GameObjects.Sprite;
+  private companion?: Phaser.GameObjects.Image;
+  private companionBaseY = 0;
+  private playLeft = 0;
+  private playRight = 0;
+  private playTop = 0;
+  private playBottom = 0;
+  private nextX = 0;
+  private nextY = 0;
   private bubbleRadius = 16;
 
   constructor() {
@@ -69,30 +88,27 @@ export class GameScene extends Phaser.Scene {
       this.load.image("arena-bg", asset.backgrounds.forestArena);
       (Object.values(TEXTURE) as string[]).forEach((key) => {
         const file = key.replace("bubble-", "");
-        this.load.image(key, `/assets/game/bubble-${file}.svg`);
+        this.load.image(key, `/assets/game/bubble-${file}.png`);
       });
     }
     if (!this.textures.exists("companion")) {
-      this.load.spritesheet("companion", "/assets/characters/companion-sheet.png", {
-        frameWidth: 160,
-        frameHeight: 200,
-      });
+      this.load.image("companion", asset.character.mascot);
     }
   }
 
   create() {
     const { width, height } = this.config;
-    this.bubbleRadius = bubbleRadiusFor(width, height);
-    this.shooterX = width / 2;
-    this.shooterY = height - 64;
-    this.dangerLineY = this.shooterY - 140;
+    this.add.rectangle(width / 2, height / 2, width, height, 0x140828).setDepth(-1);
+    this.layoutArena();
 
-    const bg = this.add.image(width / 2, height / 2, "arena-bg").setDisplaySize(width, height).setDepth(0);
-    bg.setAlpha(0.94);
-
-    const vignette = this.add.graphics().setDepth(1);
-    vignette.fillGradientStyle(0x1a0b2e, 0x1a0b2e, 0x000000, 0x000000, 0.3, 0.3, 0.5, 0.5);
-    vignette.fillRect(0, 0, width, height);
+    const gridW = this.playRight - this.playLeft;
+    const gridH = this.playBottom - this.playTop;
+    const byWidth = Math.floor(gridW / (COLS * 2));
+    const byHeight = Math.floor(gridH / (ROWS * 1.75));
+    this.bubbleRadius = Math.max(10, Math.min(byWidth, byHeight));
+    const gridBottom =
+      this.playTop + this.bubbleRadius + (ROWS - 1) * this.bubbleRadius * 1.75 + this.bubbleRadius;
+    this.dangerLineY = Math.min(this.shooterY - 56, gridBottom + (this.shooterY - gridBottom) * 0.45);
 
     this.popEmitter = this.add.particles(0, 0, "bubble-green", {
       lifespan: 420,
@@ -154,6 +170,28 @@ export class GameScene extends Phaser.Scene {
     this.scale.on("resize", () => this.publishAnchors());
   }
 
+  /** Encaixa a arte sem esticar e posiciona a grade dentro da moldura. */
+  private layoutArena() {
+    const { width, height } = this.config;
+    const source = this.textures.get("arena-bg").getSourceImage() as { width: number; height: number };
+    const scale = Math.min(width / source.width, height / source.height);
+    const dispW = source.width * scale;
+    const dispH = source.height * scale;
+    const left = (width - dispW) / 2;
+    const top = (height - dispH) / 2;
+    this.add.image(width / 2, height / 2, "arena-bg").setScale(scale).setDepth(0);
+    const fx = (n: number) => left + dispW * n;
+    const fy = (n: number) => top + dispH * n;
+    this.playLeft = fx(ARENA.playLeft);
+    this.playRight = fx(ARENA.playRight);
+    this.playTop = fy(ARENA.playTop);
+    this.playBottom = fy(ARENA.playBottom);
+    this.shooterX = fx(ARENA.shooterX);
+    this.shooterY = fy(ARENA.shooterY);
+    this.nextX = fx(ARENA.nextX);
+    this.nextY = fy(ARENA.nextY);
+  }
+
   private publishAnchors() {
     if (typeof window === "undefined") return;
     const canvas = this.game.canvas;
@@ -176,7 +214,7 @@ export class GameScene extends Phaser.Scene {
     };
     const shooter = {
       left: rect.left + this.shooterX * sx,
-      top: rect.top + (this.shooterY - 8) * sy,
+      top: rect.top + this.shooterY * sy,
     };
     window.dispatchEvent(
       new CustomEvent("bubblelab:anchors", {
@@ -189,10 +227,10 @@ export class GameScene extends Phaser.Scene {
     const g = this.add.graphics().setDepth(5);
     g.lineStyle(2, 0xff66aa, 0.45);
     const dash = 10;
-    for (let x = 16; x < this.config.width - 16; x += dash * 2) {
-      g.strokeLineShape(
-        new Phaser.Geom.Line(x, this.dangerLineY, Math.min(x + dash, this.config.width - 16), this.dangerLineY)
-      );
+    const start = this.playLeft + 8;
+    const end = this.playRight - 8;
+    for (let x = start; x < end; x += dash * 2) {
+      g.strokeLineShape(new Phaser.Geom.Line(x, this.dangerLineY, Math.min(x + dash, end), this.dangerLineY));
     }
   }
 
@@ -263,49 +301,41 @@ export class GameScene extends Phaser.Scene {
 
   private cellToWorld(row: number, col: number) {
     const stagger = row % 2 === 0 ? 0 : this.bubbleRadius;
-    const x = stagger + this.bubbleRadius + col * this.bubbleRadius * 2 + GRID_PAD;
-    const y = GRID_OFFSET_Y + row * (this.bubbleRadius * 1.75);
+    const x = this.playLeft + stagger + this.bubbleRadius + col * this.bubbleRadius * 2;
+    const y = this.playTop + this.bubbleRadius + row * (this.bubbleRadius * 1.75);
     return { x, y };
   }
 
   private spawnBubbleImage(x: number, y: number, kind: BubbleKind) {
     const key = TEXTURE[kind];
-    const img = this.add.image(x, y, key).setDisplaySize(this.bubbleRadius * 2.15, this.bubbleRadius * 2.15);
+    const img = this.add.image(x, y, key).setOrigin(0.5, 0.5);
+    const body = this.bubbleRadius * 2.15;
+    img.setDisplaySize(body, body * (img.height / img.width));
     img.setDepth(8);
     return img;
   }
 
   private spawnCompanion() {
     if (!this.textures.exists("companion")) return;
+    const displayW = Math.min(78, (this.shooterX - this.playLeft) * 0.42);
+    const image = this.add.image(0, 0, "companion").setOrigin(0.5, 0.5);
+    const displayH = displayW * (image.height / image.width);
+    image.setDisplaySize(displayW, displayH);
+    const x = Math.max(this.playLeft + displayW * 0.55, this.playLeft + 8);
+    const y = this.shooterY - displayH * 0.08;
+    image.setPosition(x, y);
+    image.setDepth(13);
+    this.companion = image;
+    this.companionBaseY = y;
+    this.bobCompanion();
+  }
 
-    if (!this.anims.exists("companion-idle")) {
-      this.anims.create({
-        key: "companion-idle",
-        frames: this.anims.generateFrameNumbers("companion", { start: 0, end: 3 }),
-        frameRate: 5,
-        repeat: -1,
-      });
-    }
-    if (!this.anims.exists("companion-cheer")) {
-      this.anims.create({
-        key: "companion-cheer",
-        frames: this.anims.generateFrameNumbers("companion", { start: 0, end: 3 }),
-        frameRate: 10,
-        repeat: 2,
-      });
-    }
-
-    const x = 42;
-    const y = this.shooterY - 36;
-    this.companion = this.add.sprite(x, y, "companion", 0);
-    this.companion.setDisplaySize(78, 98);
-    this.companion.setDepth(13);
-    this.companion.play("companion-idle");
-
+  private bobCompanion() {
+    if (!this.companion) return;
     this.tweens.add({
       targets: this.companion,
-      y: y - 5,
-      duration: 1200,
+      y: this.companionBaseY - 5,
+      duration: 1400,
       yoyo: true,
       repeat: -1,
       ease: "Sine.easeInOut",
@@ -314,9 +344,14 @@ export class GameScene extends Phaser.Scene {
 
   private cheerCompanion() {
     if (!this.companion) return;
-    this.companion.play("companion-cheer");
-    this.companion.once("animationcomplete", () => {
-      this.companion?.play("companion-idle");
+    this.tweens.killTweensOf(this.companion);
+    this.tweens.add({
+      targets: this.companion,
+      y: this.companionBaseY - 14,
+      duration: 180,
+      yoyo: true,
+      ease: "Sine.easeOut",
+      onComplete: () => this.bobCompanion(),
     });
   }
 
@@ -332,15 +367,15 @@ export class GameScene extends Phaser.Scene {
       repeat: -1,
     });
 
-    this.currentBubble = this.spawnBubbleImage(this.shooterX, this.shooterY - 8, this.currentKind);
+    this.currentBubble = this.spawnBubbleImage(this.shooterX, this.shooterY, this.currentKind);
     this.currentBubble.setDepth(12);
 
-    const nx = this.config.width - 48;
-    this.nextBubble = this.spawnBubbleImage(nx, this.shooterY, this.nextKind);
-    this.nextBubble.setDisplaySize(this.bubbleRadius * 1.6, this.bubbleRadius * 1.6);
+    this.nextBubble = this.spawnBubbleImage(this.nextX, this.nextY, this.nextKind);
+    const small = this.bubbleRadius * 1.55;
+    this.nextBubble.setDisplaySize(small, small * (this.nextBubble.height / this.nextBubble.width));
     this.nextBubble.setDepth(11);
     this.nextLabel = this.add
-      .text(nx, this.shooterY + 22, "PRÓXIMA", {
+      .text(this.nextX, this.nextY + this.bubbleRadius + 14, "PRÓXIMA", {
         fontFamily: "system-ui",
         fontSize: "10px",
         color: "#e9d5ff",
@@ -366,9 +401,9 @@ export class GameScene extends Phaser.Scene {
       this.shooterX,
       this.shooterY - 24,
       this.aimAngle,
-      this.config.width,
-      GRID_OFFSET_Y,
-      GRID_PAD
+      this.playRight + this.playLeft,
+      this.playTop,
+      this.playLeft
     );
   }
 
@@ -431,7 +466,7 @@ export class GameScene extends Phaser.Scene {
     let bestD = Infinity;
     for (let c = 0; c < COLS; c++) {
       if (this.grid[row][c]) continue;
-      const x = stagger + this.bubbleRadius + c * this.bubbleRadius * 2 + GRID_PAD;
+      const x = this.playLeft + stagger + this.bubbleRadius + c * this.bubbleRadius * 2;
       const d = Math.abs(x - endX);
       if (d < bestD) {
         bestD = d;
@@ -484,11 +519,11 @@ export class GameScene extends Phaser.Scene {
     this.nextKind = this.randomColor();
     this.currentBubble?.destroy();
     this.nextBubble?.destroy();
-    this.currentBubble = this.spawnBubbleImage(this.shooterX, this.shooterY - 8, this.currentKind);
+    this.currentBubble = this.spawnBubbleImage(this.shooterX, this.shooterY, this.currentKind);
     this.currentBubble.setDepth(12);
-    const nx = this.config.width - 48;
-    this.nextBubble = this.spawnBubbleImage(nx, this.shooterY, this.nextKind);
-    this.nextBubble.setDisplaySize(this.bubbleRadius * 1.6, this.bubbleRadius * 1.6);
+    this.nextBubble = this.spawnBubbleImage(this.nextX, this.nextY, this.nextKind);
+    const small = this.bubbleRadius * 1.55;
+    this.nextBubble.setDisplaySize(small, small * (this.nextBubble.height / this.nextBubble.width));
     this.nextBubble.setDepth(11);
   }
 

@@ -31,7 +31,16 @@ export default function PlayPage() {
 
   return (
     <>
-      <div data-visual="compare-play" className="relative min-h-[calc(100dvh-5.5rem)] bg-[#1a0b3a]">
+      <div data-visual="compare-play" className="relative min-h-[calc(100dvh-5.5rem)] overflow-hidden bg-[#140828]">
+        <Image
+          src="/assets/backgrounds/background-main.webp"
+          alt=""
+          fill
+          priority
+          unoptimized
+          className="object-cover object-top"
+        />
+        <div className="absolute inset-0 bg-[#12061f]/45" aria-hidden />
         <div className="relative flex h-full flex-col">
           <PromoInstallBar />
           <PlayHeader />
@@ -103,13 +112,13 @@ function PlayHeader() {
   return (
     <header className="flex items-center gap-2 px-2.5 py-1">
       <Image
-        src="/assets/brand/logo.svg"
+        src="/assets/brand/logo-bubble-cash.png"
         alt="Bubble Cash"
-        width={168}
-        height={38}
+        width={1600}
+        height={431}
         priority
         unoptimized
-        className="h-9 w-auto object-contain object-left"
+        className="h-8 w-auto max-w-[46vw] object-contain object-left"
       />
       <div className="ml-auto text-right leading-none">
         <p className="text-[9px] font-semibold uppercase tracking-widest text-violet-100/55">Saldo</p>
@@ -132,13 +141,13 @@ function PlayHeroBanner() {
   return (
     <div className="relative h-[148px] overflow-hidden rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
       <Image
-        src="/assets/ui/play-hero.svg"
+        src="/assets/ui/hero-main.webp"
         alt=""
-        width={800}
-        height={360}
+        width={1672}
+        height={941}
         priority
         unoptimized
-        className="h-full w-full object-cover"
+        className="h-full w-full object-cover object-[center_40%]"
       />
       <p className="absolute bottom-3 left-4 right-4 text-base font-black leading-tight text-white drop-shadow">
         Estoure as bolhas e ganhe

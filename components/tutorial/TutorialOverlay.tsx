@@ -51,12 +51,12 @@ export function TutorialOverlay({
           >
             <div className="rounded-[1.35rem] bg-gradient-to-b from-violet-900/90 to-[#1a0a2e] p-4">
               <Image
-                src="/assets/ui/welcome-banner.svg"
+                src="/assets/ui/tutorial-banner.webp"
                 alt=""
-                width={800}
-                height={280}
+                width={1448}
+                height={1086}
                 unoptimized
-                className="mb-3 h-28 w-full rounded-2xl object-cover"
+                className="mb-3 h-40 w-full rounded-2xl object-cover object-[center_30%]"
               />
               <h2 className="text-center text-lg font-bold text-white">{copy.title}</h2>
               <p className="mt-2 text-center text-sm leading-relaxed text-violet-100/85">{copy.body}</p>

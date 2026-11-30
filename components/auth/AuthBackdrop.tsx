@@ -12,7 +12,7 @@ export function AuthBackdrop({
   return (
     <div className="relative min-h-dvh overflow-hidden bg-[#0c0618]">
       <Image
-        src="/assets/backgrounds/night-forest.svg"
+        src="/assets/backgrounds/background-main.webp"
         unoptimized
         alt=""
         fill
@@ -25,7 +25,7 @@ export function AuthBackdrop({
         className="relative mx-auto flex min-h-dvh w-full max-w-[390px] flex-col items-center px-4 pb-6 pt-4"
         data-visual={visualCompareId}
       >
-        <BubbleCashLogo href="/" size="hero" className="mb-2 w-[min(80vw,270px)] drop-shadow-[0_10px_28px_rgba(124,58,237,0.5)]" />
+        <BubbleCashLogo href="/" size="hero" className="mb-2 drop-shadow-[0_10px_28px_rgba(88,28,180,0.55)]" />
         {children}
       </div>
     </div>

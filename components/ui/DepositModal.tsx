@@ -136,12 +136,12 @@ export function DepositModal({ open, onClose, defaultAmountCents = 2000 }: Depos
 
             <div className="relative">
               <Image
-                src="/assets/ui/deposit-scene.svg"
+                src="/assets/backgrounds/background-main.webp"
                 unoptimized
                 alt=""
-                width={780}
-                height={331}
-                className="h-auto w-full object-cover object-top"
+                width={941}
+                height={1672}
+                className="h-32 w-full object-cover object-[center_20%]"
                 priority
               />
               <p id="deposit-title" className="px-4 pb-2 pt-3 text-sm font-bold leading-snug text-white">

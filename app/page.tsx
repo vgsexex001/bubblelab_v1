@@ -5,8 +5,8 @@ import { BubbleCashLogo } from "@/components/brand/BubbleCashLogo";
 export default function LandingPage() {
   return (
     <div className="relative min-h-dvh text-white">
-      <Image src="/assets/backgrounds/night-forest.svg" alt="" fill className="object-cover" priority unoptimized />
-      <div className="absolute inset-0 bg-[#0c0618]/70" />
+      <Image src="/assets/backgrounds/background-main.webp" alt="" fill className="object-cover object-center" priority unoptimized />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#0c0618]/45 via-[#140828]/25 to-[#0c0618]/82" />
       <div className="relative">
       <header className="flex items-center justify-between px-4 py-4">
         <BubbleCashLogo href="/" size="sm" />
@@ -36,12 +36,13 @@ export default function LandingPage() {
 
         <div className="glass-card glow-border relative mt-8 overflow-hidden rounded-3xl">
           <Image
-            src="/assets/ui/play-hero.svg"
-            alt=""
-            width={800}
-            height={360}
+            src="/assets/ui/hero-main.webp"
+            alt="Mago lançando uma bolha na floresta encantada"
+            width={1672}
+            height={941}
             unoptimized
-            className="h-52 w-full object-cover"
+            priority
+            className="h-auto w-full object-cover"
           />
         </div>
 
