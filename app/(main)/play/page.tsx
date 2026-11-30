@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import { useEffect } from "react";
-import { AppHeader } from "@/components/shell/AppHeader";
 import { PromoInstallBar } from "@/components/shell/PromoInstallBar";
+import { SoundSettings } from "@/components/shell/SoundSettings";
+import { useUserContext } from "@/components/providers/UserProvider";
 import { MagicCard } from "@/components/ui/magic/MagicCard";
 import { ValueChip } from "@/components/ui/magic/ValueChip";
 import { PrimaryCTA } from "@/components/ui/magic/PrimaryCTA";
@@ -30,36 +31,37 @@ export default function PlayPage() {
 
   return (
     <>
-      <div data-visual="compare-play" className="relative min-h-[620px] overflow-hidden">
-        <div className="relative">
+      <div data-visual="compare-play" className="relative h-[620px] overflow-hidden bg-[#2a1458]">
+        <div className="relative flex h-full flex-col">
           <PromoInstallBar />
-          <AppHeader />
+          <PlayHeader />
 
-          <div className="px-3 pb-1">
+          <div className="flex min-h-0 flex-1 flex-col px-2.5 pb-2">
             <PlayHeroBanner />
 
-            <MagicCard className="mt-2 border-violet-300/15 bg-[#1a0f2e]/88 px-3.5 py-3.5">
-              <p className="text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-300/55">
+            <MagicCard className="mt-1.5 flex min-h-0 flex-1 flex-col border-violet-300/20 bg-[#1a1033]/92 px-3 py-2">
+              <p className="text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-200/55">
                 Valor de entrada
               </p>
-              <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="mt-1.5 grid grid-cols-3 gap-1.5">
                 {entryValuesCents.map((c) => (
                   <ValueChip
                     key={c}
                     cents={c}
                     selected={entryStakeCents === c}
                     onClick={() => setEntryStakeCents(c)}
+                    className="rounded-xl py-2 text-[13px]"
                   />
                 ))}
               </div>
-              <div className="mt-3 rounded-xl border border-violet-400/25 bg-[#0c0618]/75 px-4 py-3 text-center text-base font-semibold text-white">
+              <div className="mt-1.5 rounded-xl border border-violet-400/25 bg-[#0c0618]/80 px-3 py-2 text-center text-sm font-semibold text-white">
                 {entryStakeCents % 100 === 0
                   ? `R$ ${entryStakeCents / 100}`
                   : centsToBRLDisplay(entryStakeCents)}
               </div>
-              <div className="mt-3 rounded-2xl border border-cyan-400/45 bg-[#0a1520]/90 px-4 py-3 text-center">
-                <p className="text-sm text-white/90">Recompensa mínima</p>
-                <p className="mt-1 text-2xl font-black text-magic-gold">
+              <div className="mt-1.5 rounded-2xl border border-cyan-400/50 bg-[#0a1520]/90 px-3 py-2 text-center">
+                <p className="text-xs text-white/90">Recompensa mínima</p>
+                <p className="text-xl font-black text-magic-gold">
                   {centsToBRLDisplay(minRewardCents)}
                 </p>
                 <p className="sr-only">
@@ -69,8 +71,8 @@ export default function PlayPage() {
                   Valor ilustrativo da meta — não é garantia de ganho.
                 </p>
               </div>
-              <div className="mt-4">
-                <PrimaryCTA onClick={openDeposit} className="!normal-case text-[15px] tracking-normal">
+              <div className="mt-auto pt-2">
+                <PrimaryCTA onClick={openDeposit} className="!normal-case py-3 text-[15px] tracking-normal">
                   Depositar para jogar
                 </PrimaryCTA>
               </div>
@@ -92,21 +94,52 @@ export default function PlayPage() {
   );
 }
 
+function PlayHeader() {
+  const balanceCents = useGameStore((s) => s.balanceCents);
+  const { profile, user } = useUserContext();
+  const initial =
+    profile?.username?.[0]?.toUpperCase() ?? user?.email?.[0]?.toUpperCase() ?? "T";
+
+  return (
+    <header className="flex items-center gap-2 px-2.5 py-1">
+      <Image
+        src="/assets/brand/logo-play.webp"
+        alt="Bubble Cash"
+        width={430}
+        height={188}
+        priority
+        unoptimized
+        className="h-12 w-auto object-contain object-left"
+      />
+      <div className="ml-auto text-right leading-none">
+        <p className="text-[9px] font-semibold uppercase tracking-widest text-violet-100/55">Saldo</p>
+        <p className="text-base font-black text-[#39ff14] drop-shadow-[0_0_8px_rgba(57,255,20,0.45)]">
+          {centsToBRLDisplay(balanceCents)}
+        </p>
+      </div>
+      <SoundSettings />
+      <div
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-sm font-bold text-white"
+        title={profile?.username ?? user?.email ?? "Conta"}
+      >
+        {initial}
+      </div>
+    </header>
+  );
+}
+
 function PlayHeroBanner() {
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-violet-400/35 shadow-[0_8px_32px_rgba(0,0,0,0.35)]">
+    <div className="relative h-[158px] overflow-hidden rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
       <Image
-        src="/assets/ui/hero-play-banner.webp"
+        src="/assets/ui/hero-play-clean.webp"
         alt="Estoure as bolhas e ganhe"
-        width={720}
-        height={200}
-        className="h-[152px] w-full object-cover object-center"
+        width={1248}
+        height={392}
         priority
+        unoptimized
+        className="h-full w-full object-cover object-center"
       />
-      <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white">
-        <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-        362 online
-      </span>
     </div>
   );
 }

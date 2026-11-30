@@ -1,6 +1,6 @@
 {
-  "mismatchPixels": 167470,
-  "mismatchRatio": 0.6925971877584781,
+  "mismatchPixels": 166223,
+  "mismatchRatio": 0.6874400330851944,
   "mode": "roi-cropped",
   "refSize": {
     "refW": 390,

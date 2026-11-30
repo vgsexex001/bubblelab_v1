@@ -31,6 +31,9 @@ test.describe("comparação visual ROI (pixelmatch)", () => {
       }
 
       await page.goto(c.route, { waitUntil: "networkidle" });
+      if (c.name === "play") {
+        await page.evaluate(() => document.fonts.ready);
+      }
       await page.waitForTimeout(c.name === "deposit" ? 900 : 500);
 
       const refPath = join(CROP_ROOT, testInfo.project.name, `${c.name}.png`);
