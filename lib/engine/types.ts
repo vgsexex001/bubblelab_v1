@@ -9,6 +9,7 @@ export interface GameEngineCallbacks {
   onNearMiss: () => void;
   onShotFired: () => void;
   onPlaySound?: (kind: SfxKind) => void;
+  onTrainingScore?: (points: number) => void;
 }
 
 export type BubbleKind = BubbleColor | "bomb" | "stone";

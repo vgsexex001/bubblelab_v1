@@ -37,7 +37,7 @@ export default defineConfig({
     },
     {
       name: "390-webkit",
-      testMatch: /webkit-shell\.spec\.ts/,
+      testMatch: /webkit-.*\.spec\.ts/,
       use: {
         browserName: "webkit",
         viewport: { width: 390, height: 844 },

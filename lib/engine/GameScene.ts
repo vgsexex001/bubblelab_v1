@@ -7,14 +7,23 @@ import type {
   TargetOutcome,
 } from "@/lib/engine/types";
 import { asset } from "@/lib/assets/paths";
-import { firstBubbleHitOnPath, traceAim } from "@/lib/engine/aimPhysics";
+import { clipPathAtFirstHit, pointAlong, traceAim, type Point } from "@/lib/engine/aimPhysics";
 import { GRID_COLS, GRID_ROWS } from "@/lib/engine/gridFit.mjs";
 import { layoutArena } from "@/lib/engine/arenaLayout.mjs";
+import {
+  bombCells,
+  chooseAttach,
+  colCount,
+  floodSameColor,
+  floatingCells,
+} from "@/lib/engine/gridRules.mjs";
 
 const COLORS: BubbleColor[] = ["red", "green", "blue", "yellow", "purple", "orange"];
 
 const ROWS = GRID_ROWS;
 const COLS = GRID_COLS;
+
+let shotsFired = 0;
 
 const TEXTURE: Record<BubbleKind, string> = {
   red: "bubble-red",
@@ -43,6 +52,7 @@ export class GameScene extends Phaser.Scene {
   private nextKind: BubbleKind = "green";
   private currentKind: BubbleKind = "blue";
   private ghostLine?: Phaser.GameObjects.Graphics;
+  private landingGhost?: Phaser.GameObjects.Image;
   private currentBubble?: Phaser.GameObjects.Image;
   private nextBubble?: Phaser.GameObjects.Image;
   private nextLabel?: Phaser.GameObjects.Text;
@@ -146,9 +156,21 @@ export class GameScene extends Phaser.Scene {
       this.fireShot();
     });
 
+    this.landingGhost = this.add
+      .image(this.shooterX, this.shooterY, TEXTURE[this.currentKind])
+      .setDisplaySize(this.bubbleRadius * 1.5, this.bubbleRadius * 1.5)
+      .setAlpha(0.4)
+      .setDepth(14)
+      .setVisible(false);
     this.drawAimPreview();
+    this.publishProbe();
     this.time.delayedCall(180, () => this.publishAnchors());
     this.scale.on("resize", () => this.publishAnchors());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.removeAllListeners();
+      this.tweens.killAll();
+      this.landingGhost?.destroy();
+    });
   }
 
   /** Encaixa a arte sem esticar. O canvas já segue a proporção, então não há faixa lateral. */
@@ -170,6 +192,16 @@ export class GameScene extends Phaser.Scene {
     this.nextY = fitted.nextY;
     this.mascotX = fitted.mascotX;
     this.bubbleRadius = fitted.radius;
+  }
+
+  private publishProbe() {
+    if (typeof window === "undefined") return;
+    const game = this.game;
+    (window as Window & { __bubblelab?: { fps: () => number; textures: () => number; shots: number } }).__bubblelab = {
+      fps: () => game.loop.actualFps,
+      textures: () => Object.keys(game.textures.list).length,
+      shots: shotsFired,
+    };
   }
 
   private publishAnchors() {
@@ -218,9 +250,9 @@ export class GameScene extends Phaser.Scene {
     this.grid = [];
     for (let r = 0; r < ROWS; r++) {
       const row: (GridCell | null)[] = [];
-      const colCount = r % 2 === 0 ? COLS : COLS - 1;
+      const columns = colCount(r);
       for (let c = 0; c < COLS; c++) {
-        if (c >= colCount) {
+        if (c >= columns) {
           row.push(null);
           continue;
         }
@@ -380,15 +412,43 @@ export class GameScene extends Phaser.Scene {
     );
   }
 
+  private kindMatrix() {
+    return this.grid.map((row) => row.map((cell) => cell?.kind ?? null));
+  }
+
+  private planShot() {
+    const trace = this.computeAimTrace();
+    const occupied = this.gatherOccupied();
+    const hitRadius = this.bubbleRadius * 1.85;
+    const clipped = clipPathAtFirstHit(trace.points, occupied, hitRadius);
+    const attach = chooseAttach(
+      this.kindMatrix(),
+      clipped.hit,
+      clipped.approach.x,
+      clipped.approach.y,
+      clipped.impact.x,
+      (row: number, col: number) => this.cellToWorld(row, col)
+    );
+    const path: Point[] = clipped.points.slice();
+    const last = path[path.length - 1];
+    if (!last || Math.hypot(last.x - attach.x, last.y - attach.y) > 0.5) {
+      path.push({ x: attach.x, y: attach.y });
+    }
+    return { path, attach };
+  }
+
   private drawAimPreview() {
-    if (!this.ghostLine) return;
+    if (!this.ghostLine || !this.landingGhost) return;
     this.ghostLine.clear();
-    const { points } = this.computeAimTrace();
-    if (points.length < 2) return;
+    const { path, attach } = this.planShot();
+    if (path.length < 2) {
+      this.landingGhost.setVisible(false);
+      return;
+    }
 
     this.ghostLine.lineStyle(3, 0xfff6d0, 0.95);
     let draw = false;
-    points.forEach((pt, idx) => {
+    path.forEach((pt, idx) => {
       if (idx === 0) {
         this.ghostLine!.beginPath();
         this.ghostLine!.moveTo(pt.x, pt.y);
@@ -400,91 +460,61 @@ export class GameScene extends Phaser.Scene {
     });
     this.ghostLine.strokePath();
 
-    const last = points[points.length - 1];
-    const ghost = this.add
-      .image(last.x, last.y, TEXTURE[this.currentKind])
-      .setDisplaySize(this.bubbleRadius * 1.5, this.bubbleRadius * 1.5)
-      .setAlpha(0.35)
-      .setDepth(14);
-    this.time.delayedCall(16, () => ghost.destroy());
-  }
-
-  private findAttachSlot(
-    hit: { row: number; col: number; x: number; y: number } | null,
-    endX: number,
-    endY: number
-  ) {
-    if (hit) {
-      const occupied = this.grid[hit.row][hit.col];
-      if (occupied?.kind === "bomb") {
-        return { type: "bomb" as const, row: hit.row, col: hit.col, x: hit.x, y: hit.y };
-      }
-      const neighbors = this.hexNeighbors(hit.row, hit.col);
-      let best: { r: number; c: number; d: number } | null = null;
-      for (const { r, c } of neighbors) {
-        if (this.grid[r]?.[c]) continue;
-        const w = this.cellToWorld(r, c);
-        const d = (w.x - endX) ** 2 + (w.y - endY) ** 2;
-        if (!best || d < best.d) best = { r, c, d };
-      }
-      if (best) {
-        const w = this.cellToWorld(best.r, best.c);
-        return { type: "place" as const, row: best.r, col: best.c, x: w.x, y: w.y };
-      }
-    }
-
-    const row = 0;
-    const stagger = 0;
-    let bestCol = 0;
-    let bestD = Infinity;
-    for (let c = 0; c < COLS; c++) {
-      if (this.grid[row][c]) continue;
-      const x = this.playLeft + stagger + this.bubbleRadius + c * this.bubbleRadius * 2;
-      const d = Math.abs(x - endX);
-      if (d < bestD) {
-        bestD = d;
-        bestCol = c;
-      }
-    }
-    const w = this.cellToWorld(row, bestCol);
-    return { type: "place" as const, row, col: bestCol, x: w.x, y: w.y };
+    this.landingGhost
+      .setTexture(TEXTURE[this.currentKind])
+      .setPosition(attach.x, attach.y)
+      .setVisible(true);
   }
 
   private fireShot() {
     this.canShoot = false;
     this.callbacks.onShotFired?.();
+    shotsFired += 1;
+    this.publishProbe();
 
-    const trace = this.computeAimTrace();
-    const hit = firstBubbleHitOnPath(trace.points, this.gatherOccupied(), this.bubbleRadius);
-    const attach = this.findAttachSlot(hit, trace.end.x, trace.end.y);
-
+    const { path, attach } = this.planShot();
     const projectile = this.spawnBubbleImage(this.shooterX, this.shooterY - 24, this.currentKind);
     projectile.setDepth(13);
-
-    const distance = Phaser.Math.Distance.Between(projectile.x, projectile.y, attach.x, attach.y);
-    const duration = Math.min(420, Math.max(160, distance * 1.2));
+    const travel = { t: 0 };
+    let length = 0;
+    for (let i = 1; i < path.length; i++) {
+      length += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
+    }
+    const duration = Math.min(520, Math.max(180, length * 0.85));
 
     this.tweens.add({
-      targets: projectile,
-      x: attach.x,
-      y: attach.y,
+      targets: travel,
+      t: 1,
       duration,
-      ease: "Cubic.easeIn",
+      ease: "Linear",
+      onUpdate: () => {
+        const point = pointAlong(path, travel.t);
+        projectile.setPosition(point.x, point.y);
+      },
       onComplete: () => {
         projectile.destroy();
+        let removed = 0;
         if (attach.type === "bomb") {
-          this.explodeBomb(attach.row, attach.col);
-          this.dropFloatingClusters();
-          this.scheduleServerOutcome();
-          return;
+          removed = this.explodeBomb(attach.row, attach.col) + this.dropFloatingClusters();
+        } else {
+          this.placeShotBubble(attach.row, attach.col, this.currentKind);
+          removed = this.resolveAfterPlacement(attach.row, attach.col);
         }
-        this.placeShotBubble(attach.row, attach.col, this.currentKind);
-        this.resolveAfterPlacement(attach.row, attach.col);
-        this.scheduleServerOutcome();
+        this.finishShot(removed);
       },
     });
 
     this.rotateShooterQueue();
+  }
+
+  private finishShot(removed: number) {
+    if (this.config.trainingMode) {
+      if (removed > 0) this.callbacks.onTrainingScore?.(removed);
+      this.canShoot = true;
+      this.drawAimPreview();
+      return;
+    }
+    this.scheduleServerOutcome();
   }
 
   private rotateShooterQueue() {
@@ -495,7 +525,7 @@ export class GameScene extends Phaser.Scene {
     this.currentBubble = this.spawnBubbleImage(this.shooterX, this.shooterY, this.currentKind);
     this.currentBubble.setDepth(12);
     this.nextBubble = this.spawnBubbleImage(this.nextX, this.nextY, this.nextKind);
-    const small = this.bubbleRadius * 1.55;
+    const small = this.bubbleRadius * 1.45;
     this.nextBubble.setDisplaySize(small, small * (this.nextBubble.height / this.nextBubble.width));
     this.nextBubble.setDepth(11);
   }
@@ -512,18 +542,14 @@ export class GameScene extends Phaser.Scene {
 
   private resolveAfterPlacement(row: number, col: number) {
     const cell = this.grid[row][col];
-    if (!cell) return;
-    if (cell.kind === "stone") {
-      this.dropFloatingClusters();
-      return;
-    }
-    const matches = this.floodSameColor(row, col);
-    if (matches.length >= 3) {
-      this.callbacks.onPlaySound?.(matches.length > 4 ? "combo" : "pop");
-      this.cheerCompanion();
-      matches.forEach(({ r, c }) => this.burstCell(r, c));
-      this.dropFloatingClusters();
-    }
+    if (!cell) return 0;
+    if (cell.kind === "stone") return this.dropFloatingClusters();
+    const matches = floodSameColor(this.kindMatrix(), row, col) as { r: number; c: number }[];
+    if (matches.length < 3) return 0;
+    this.callbacks.onPlaySound?.(matches.length > 4 ? "combo" : "pop");
+    this.cheerCompanion();
+    matches.forEach(({ r, c }) => this.burstCell(r, c));
+    return matches.length + this.dropFloatingClusters();
   }
 
   private scheduleServerOutcome() {
@@ -559,30 +585,6 @@ export class GameScene extends Phaser.Scene {
     return false;
   }
 
-  private hexNeighbors(r: number, c: number) {
-    const even = r % 2 === 0;
-    const deltas = even
-      ? [
-          [-1, 0],
-          [-1, -1],
-          [0, -1],
-          [0, 1],
-          [1, 0],
-          [1, -1],
-        ]
-      : [
-          [-1, 0],
-          [-1, 1],
-          [0, -1],
-          [0, 1],
-          [1, 0],
-          [1, 1],
-        ];
-    return deltas
-      .map(([dr, dc]) => ({ r: r + dr, c: c + dc }))
-      .filter(({ r: rr, c: cc }) => rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS);
-  }
-
   private burstCell(r: number, c: number) {
     const target = this.grid[r][c];
     if (!target) return;
@@ -603,92 +605,45 @@ export class GameScene extends Phaser.Scene {
     this.cheerCompanion();
     const cell = this.grid[row][col];
     if (cell) this.bombFlash?.explode(18, cell.sprite.x, cell.sprite.y);
-
-    const radius = 1;
-    for (let r = row - radius; r <= row + radius; r++) {
-      for (let c = col - radius; c <= col + radius; c++) {
-        if (r === row && c === col) continue;
-        const t = this.grid[r]?.[c];
-        if (!t || t.kind === "stone") continue;
-        this.burstCell(r, c);
-      }
-    }
-    this.burstCell(row, col);
+    const targets = bombCells(this.kindMatrix(), row, col) as { r: number; c: number }[];
+    targets.forEach(({ r, c }) => this.burstCell(r, c));
     this.cameras.main.shake(150, 0.018);
+    return targets.length;
   }
 
   private dropFloatingClusters() {
-    const anchored = new Set<string>();
-    const queue: { r: number; c: number }[] = [];
-    for (let c = 0; c < COLS; c++) {
-      if (this.grid[0][c]) queue.push({ r: 0, c });
-    }
-    while (queue.length) {
-      const { r, c } = queue.shift()!;
-      const key = `${r},${c}`;
-      if (anchored.has(key)) continue;
-      if (!this.grid[r][c]) continue;
-      anchored.add(key);
-      this.hexNeighbors(r, c).forEach((n) => queue.push(n));
-    }
-
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        const cell = this.grid[r][c];
-        if (!cell) continue;
-        const key = `${r},${c}`;
-        if (anchored.has(key)) continue;
-        if (cell.kind === "stone") {
-          this.tweens.add({
-            targets: cell.sprite,
-            y: this.config.height + 48,
-            rotation: 0.4,
-            alpha: 0.5,
-            duration: 620,
-            ease: "Quad.easeIn",
-            onComplete: () => cell.sprite.destroy(),
-          });
-        } else {
-          this.tweens.add({
-            targets: cell.sprite,
-            y: this.config.height + 40,
-            alpha: 0.55,
-            duration: 520,
-            ease: "Quad.easeIn",
-            onComplete: () => cell.sprite.destroy(),
-          });
-        }
-        this.grid[r][c] = null;
+    const loose = floatingCells(this.kindMatrix()) as { r: number; c: number; kind: string }[];
+    for (const item of loose) {
+      const cell = this.grid[item.r]?.[item.c];
+      if (!cell) continue;
+      if (cell.kind === "stone") {
+        this.tweens.add({
+          targets: cell.sprite,
+          y: this.config.height + 48,
+          rotation: 0.4,
+          alpha: 0.5,
+          duration: 620,
+          ease: "Quad.easeIn",
+          onComplete: () => cell.sprite.destroy(),
+        });
+      } else {
+        this.tweens.add({
+          targets: cell.sprite,
+          y: this.config.height + 40,
+          alpha: 0.55,
+          duration: 520,
+          ease: "Quad.easeIn",
+          onComplete: () => cell.sprite.destroy(),
+        });
       }
+      this.grid[item.r][item.c] = null;
     }
+    return loose.length;
   }
 
   private placeSpecial(row: number, col: number, kind: BubbleKind) {
     if (!this.grid[row]?.[col]) return;
     this.replaceCellKind(row, col, kind);
-  }
-
-  private floodSameColor(startR: number, startC: number) {
-    const start = this.grid[startR]?.[startC];
-    if (!start) return [] as { r: number; c: number }[];
-    const targetKind = start.kind;
-    if (targetKind === "bomb" || targetKind === "stone") return [];
-
-    const visited = new Set<string>();
-    const queue: { r: number; c: number }[] = [{ r: startR, c: startC }];
-    const matches: { r: number; c: number }[] = [];
-
-    while (queue.length) {
-      const { r, c } = queue.shift()!;
-      const key = `${r},${c}`;
-      if (visited.has(key)) continue;
-      visited.add(key);
-      const cell = this.grid[r]?.[c];
-      if (!cell || cell.kind !== targetKind) continue;
-      matches.push({ r, c });
-      this.hexNeighbors(r, c).forEach((n) => queue.push(n));
-    }
-    return matches;
   }
 
   private randomColor(): BubbleColor {
@@ -712,14 +667,12 @@ export function bootBubbleLabGame(
     height: config.height,
     backgroundColor: "#1a0b2e",
     scene: [GameScene],
-    physics: { default: "arcade" },
     scale: {
       mode: Phaser.Scale.NONE,
       autoCenter: Phaser.Scale.NO_CENTER,
     },
     fps: { target: 60, forceSetTimeOut: false },
     render: { antialias: true, pixelArt: false, roundPixels: true },
-    powerPreference: "high-performance",
   });
   game.scene.start("GameScene", { config, callbacks });
   return game;

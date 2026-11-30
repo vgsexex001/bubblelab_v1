@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type Phaser from "phaser";
 import { bootBubbleLabGame } from "@/lib/engine/GameScene";
 import type { SfxKind, TargetOutcome } from "@/lib/engine/types";
-import { playSfx, resumeAudioContext } from "@/lib/audio/soundManager";
+import { playSfx, resumeAudioContext, suspendAudioContext } from "@/lib/audio/soundManager";
+import { pauseTutorialNarration, resumeTutorialNarration } from "@/lib/audio/tutorialNarration";
 import { useUiStore } from "@/stores/uiStore";
 import { useGameStore } from "@/stores/gameStore";
 import { useTutorialStore } from "@/stores/tutorialStore";
@@ -17,9 +18,11 @@ interface GameEngineProps {
   targetOutcome: TargetOutcome;
   multiplier: number;
   trainingMode?: boolean;
+  roundKey?: string;
   onNearMiss: () => void;
   onOutcome: (outcome: TargetOutcome, score: number) => void;
   onShotFired: () => void;
+  onTrainingScore?: (points: number) => void;
 }
 
 export function GameEngine({
@@ -28,18 +31,21 @@ export function GameEngine({
   targetOutcome,
   multiplier,
   trainingMode,
+  roundKey = "boot",
   onNearMiss,
   onOutcome,
   onShotFired,
+  onTrainingScore,
 }: GameEngineProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
+  const bootKey = useRef<string | null>(null);
   const sfxEnabled = useUiStore((s) => s.sfxEnabled);
-  const callbacksRef = useRef({ onNearMiss, onOutcome, onShotFired, sfxEnabled });
+  const callbacksRef = useRef({ onNearMiss, onOutcome, onShotFired, onTrainingScore, sfxEnabled });
 
   useEffect(() => {
-    callbacksRef.current = { onNearMiss, onOutcome, onShotFired, sfxEnabled };
-  }, [onNearMiss, onOutcome, onShotFired, sfxEnabled]);
+    callbacksRef.current = { onNearMiss, onOutcome, onShotFired, onTrainingScore, sfxEnabled };
+  }, [onNearMiss, onOutcome, onShotFired, onTrainingScore, sfxEnabled]);
 
   const onPlaySound = useCallback((kind: SfxKind) => {
     if (!callbacksRef.current.sfxEnabled) return;
@@ -49,6 +55,7 @@ export function GameEngine({
 
   useEffect(() => {
     if (!containerRef.current || gameRef.current) return;
+    const sceneKey = `${width}x${height}:${targetOutcome}:${multiplier}:${trainingMode ? 1 : 0}:${roundKey}`;
 
     gameRef.current = bootBubbleLabGame(
       containerRef.current,
@@ -67,19 +74,42 @@ export function GameEngine({
           callbacksRef.current.onShotFired();
         },
         onPlaySound,
+        onTrainingScore: (points: number) => callbacksRef.current.onTrainingScore?.(points),
       }
     );
+    bootKey.current = sceneKey;
 
     return () => {
       gameRef.current?.destroy(true);
       gameRef.current = null;
+      bootKey.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
+    const onVisibility = () => {
+      const game = gameRef.current;
+      if (document.hidden) {
+        game?.loop.sleep();
+        suspendAudioContext();
+        pauseTutorialNarration();
+        return;
+      }
+      game?.loop.wake();
+      resumeAudioContext();
+      resumeTutorialNarration();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
     const game = gameRef.current;
     if (!game) return;
+    const sceneKey = `${width}x${height}:${targetOutcome}:${multiplier}:${trainingMode ? 1 : 0}:${roundKey}`;
+    if (bootKey.current === sceneKey) return;
+    bootKey.current = sceneKey;
     game.scale.resize(width, height);
     game.scene.start("GameScene", {
       config: { width, height, targetOutcome, multiplier, trainingMode },
@@ -91,9 +121,10 @@ export function GameEngine({
           callbacksRef.current.onShotFired();
         },
         onPlaySound,
+        onTrainingScore: (points: number) => callbacksRef.current.onTrainingScore?.(points),
       },
     });
-  }, [targetOutcome, multiplier, width, height, trainingMode, onPlaySound]);
+  }, [targetOutcome, multiplier, width, height, trainingMode, roundKey, onPlaySound]);
 
   return (
     <div
@@ -141,10 +172,12 @@ export function GameEngineConnected({ trainingMode = false }: { trainingMode?: b
     };
     update();
     window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", update);
     window.visualViewport?.addEventListener("resize", update);
     window.visualViewport?.addEventListener("scroll", update);
     return () => {
       window.removeEventListener("resize", update);
+      window.removeEventListener("orientationchange", update);
       window.visualViewport?.removeEventListener("resize", update);
       window.visualViewport?.removeEventListener("scroll", update);
     };
@@ -192,15 +225,18 @@ export function GameEngineConnected({ trainingMode = false }: { trainingMode?: b
     }
   }, [tutorialActive, tutorialStep, tutorialNext]);
 
+  const handleTrainingScore = useCallback(
+    (points: number) => {
+      if (!trainingMode || points <= 0) return;
+      setLevelProgress(Math.min(100, useGameStore.getState().levelProgressPercent + points));
+    },
+    [trainingMode, setLevelProgress]
+  );
+
   const handleOutcome = useCallback(
     async (outcome: TargetOutcome, score: number) => {
       void score;
-      if (trainingMode) {
-        if (outcome === "win" || outcome === "jackpot") {
-          setLevelProgress(Math.min(100, useGameStore.getState().levelProgressPercent + 12));
-        }
-        return;
-      }
+      if (trainingMode) return;
       if (!gameId || resolvingRef.current) return;
       resolvingRef.current = true;
 
@@ -228,7 +264,7 @@ export function GameEngineConnected({ trainingMode = false }: { trainingMode?: b
         await loadRound();
       }
     },
-    [gameId, bumpHeat, crashHeat, setBalance, loadRound, trainingMode, setLevelProgress]
+    [gameId, bumpHeat, crashHeat, setBalance, loadRound, trainingMode]
   );
 
   if (roundLoading && !gameId && !trainingMode) {
@@ -247,11 +283,13 @@ export function GameEngineConnected({ trainingMode = false }: { trainingMode?: b
       width={size.w}
       height={size.h}
       trainingMode={trainingMode}
+      roundKey={trainingMode ? "training" : gameId ?? "boot"}
       targetOutcome={trainingMode ? "win" : targetOutcome}
       multiplier={multiplier}
       onNearMiss={handleNearMiss}
       onOutcome={handleOutcome}
       onShotFired={handleShotFired}
+      onTrainingScore={handleTrainingScore}
     />
   );
 }

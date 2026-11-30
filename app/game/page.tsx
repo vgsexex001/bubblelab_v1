@@ -1,27 +1,15 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { GameHUD } from "@/components/game/GameHUD";
+import { GameEngineGate } from "@/components/game/GameEngineGate";
 import { TutorialOverlay } from "@/components/tutorial/TutorialOverlay";
 import { DepositModal } from "@/components/ui/DepositModal";
 import { WithdrawModal } from "@/components/ui/WithdrawModal";
 import { useGameStore } from "@/stores/gameStore";
 import { useTutorialStore } from "@/stores/tutorialStore";
 import { useUserContext } from "@/components/providers/UserProvider";
-
-const GameEngineConnected = dynamic(
-  () => import("@/components/GameEngine").then((m) => m.GameEngineConnected),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="mx-auto flex h-[min(72vh,560px)] w-full max-w-lg items-center justify-center rounded-2xl border border-violet-500/20 bg-[#1a0a2e]/50 text-violet-200/60">
-        Carregando jogo…
-      </div>
-    ),
-  }
-);
 
 function GameScreenInner() {
   const searchParams = useSearchParams();
@@ -56,7 +44,7 @@ function GameScreenInner() {
       )}
       <TutorialOverlay bootTraining={isTutorialUrl} />
       <main className="relative z-[1] mx-auto mt-1 flex w-full max-w-lg justify-center px-1.5">
-        <GameEngineConnected trainingMode={training} />
+        <GameEngineGate trainingMode={training} />
       </main>
       <DepositModal open={isDepositOpen} onClose={closeDeposit} />
       <WithdrawModal open={isWithdrawOpen} onClose={closeWithdraw} />

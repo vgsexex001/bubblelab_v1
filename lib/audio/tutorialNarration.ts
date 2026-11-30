@@ -5,12 +5,28 @@ import { TUTORIAL_VOICES } from "@/lib/tutorial/script";
 import { asset } from "@/lib/assets/paths";
 
 let activeAudio: HTMLAudioElement | null = null;
+let resumeOnVisible = false;
 
 export function stopTutorialNarration() {
+  resumeOnVisible = false;
   if (!activeAudio) return;
   activeAudio.pause();
   activeAudio.currentTime = 0;
   activeAudio = null;
+}
+
+export function pauseTutorialNarration() {
+  if (!activeAudio || activeAudio.paused) return;
+  activeAudio.pause();
+  resumeOnVisible = true;
+}
+
+export function resumeTutorialNarration() {
+  if (!activeAudio || !resumeOnVisible) return;
+  resumeOnVisible = false;
+  void activeAudio.play().catch(() => {
+    resumeOnVisible = false;
+  });
 }
 
 function speakFallback(step: TutorialStep, volume: number) {

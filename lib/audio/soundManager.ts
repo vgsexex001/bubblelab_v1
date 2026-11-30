@@ -158,6 +158,10 @@ export function playSfx(kind: SfxKind, volume = 0.55) {
   });
 }
 
+export function suspendAudioContext() {
+  if (ctx?.state === "running") void ctx.suspend();
+}
+
 export function resumeAudioContext() {
   const audio = getCtx();
   if (audio?.state === "suspended") void audio.resume();
