@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useTutorialStore, type TutorialStep } from "@/stores/tutorialStore";
 import { TUTORIAL_COPY } from "@/lib/tutorial/script";
 import { useTutorialVoice } from "@/hooks/useTutorialVoice";
+import { ensureNarration, replayNarration, unlockNarration } from "@/lib/audio/tutorialNarration";
+import { useUiStore } from "@/stores/uiStore";
 import { PrimaryCTA } from "@/components/ui/magic/PrimaryCTA";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -16,7 +18,7 @@ export function TutorialOverlay({
   bootTraining?: boolean;
 }) {
   const { active, step, next, skip, start } = useTutorialStore();
-  const [replayKey, setReplayKey] = useState(0);
+  const narrationVolume = useUiStore((s) => s.narrationVolume);
   const spotlight = useTutorialSpotlight(active ? step : "welcome");
   const shooter = useShooterHand(active && step !== "welcome");
 
@@ -26,14 +28,19 @@ export function TutorialOverlay({
     }
   }, [bootTraining, active, start]);
 
-  useTutorialVoice(active ? step : null, active, replayKey);
+  useTutorialVoice(active ? step : null, active);
 
   if (!active) return null;
 
   const copy = TUTORIAL_COPY[step];
 
   const repeatStep = () => {
-    setReplayKey((k) => k + 1);
+    replayNarration(step);
+  };
+
+  const beginStep = (action: () => void) => {
+    unlockNarration();
+    action();
   };
 
   if (step === "welcome") {
@@ -48,6 +55,11 @@ export function TutorialOverlay({
             className="glass-card glow-border max-w-sm rounded-3xl p-1"
             initial={{ scale: 0.92, y: 16 }}
             animate={{ scale: 1, y: 0 }}
+            onPointerDown={(event) => {
+              const target = event.target as HTMLElement;
+              if (target.closest("button")) return;
+              ensureNarration(step, narrationVolume);
+            }}
           >
             <div className="rounded-[1.35rem] bg-gradient-to-b from-violet-900/90 to-[#1a0a2e] p-4">
               <Image
@@ -64,10 +76,10 @@ export function TutorialOverlay({
                 Treino com pontuação simulada — sem movimentar saldo real
               </p>
               <div className="mt-5 space-y-2">
-                <PrimaryCTA onClick={() => next()}>{copy.primary}</PrimaryCTA>
+                <PrimaryCTA onClick={() => beginStep(() => next())}>{copy.primary}</PrimaryCTA>
                 <button
                   type="button"
-                  onClick={skip}
+                  onClick={() => beginStep(skip)}
                   className="w-full rounded-full border border-white/20 py-3 text-sm font-semibold text-white/90"
                 >
                   {copy.secondary}
@@ -119,12 +131,14 @@ export function TutorialOverlay({
           <button
             type="button"
             onClick={() => {
-              if (step === "done") {
-                onStartGame?.();
-                skip();
-              } else {
-                next();
-              }
+              beginStep(() => {
+                if (step === "done") {
+                  onStartGame?.();
+                  skip();
+                } else {
+                  next();
+                }
+              });
             }}
             className="rounded-full bg-[#1a0a2e]/90 px-6 py-2.5 text-sm font-semibold text-magic-gold ring-1 ring-violet-400/40"
           >
@@ -134,7 +148,7 @@ export function TutorialOverlay({
         {step === "aim" && (
           <button
             type="button"
-            onClick={next}
+            onClick={() => beginStep(next)}
             className="text-xs text-violet-100 underline"
           >
             Entendi, continuar

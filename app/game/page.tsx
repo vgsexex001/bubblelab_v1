@@ -10,6 +10,7 @@ import { WithdrawModal } from "@/components/ui/WithdrawModal";
 import { useGameStore } from "@/stores/gameStore";
 import { useTutorialStore } from "@/stores/tutorialStore";
 import { useUserContext } from "@/components/providers/UserProvider";
+import { unlockNarration } from "@/lib/audio/tutorialNarration";
 
 function GameScreenInner() {
   const searchParams = useSearchParams();
@@ -29,7 +30,10 @@ function GameScreenInner() {
   const training = active || isTutorialUrl;
 
   return (
-    <div className="relative min-h-dvh overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)]">
+    <div
+      className="relative min-h-dvh overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)]"
+      onPointerDownCapture={() => unlockNarration()}
+    >
       <div
         className="pointer-events-none absolute inset-0 bg-cover bg-top opacity-95"
         style={{ backgroundImage: "url(/assets/backgrounds/background-main.webp)" }}

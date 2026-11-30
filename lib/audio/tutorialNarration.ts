@@ -4,74 +4,145 @@ import type { TutorialStep } from "@/stores/tutorialStore";
 import { TUTORIAL_VOICES } from "@/lib/tutorial/script";
 import { asset } from "@/lib/assets/paths";
 
-let activeAudio: HTMLAudioElement | null = null;
-let resumeOnVisible = false;
+let generation = 0;
+let audio: HTMLAudioElement | null = null;
+let currentStep: TutorialStep | null = null;
+let currentVolume = 1;
+let heldForVisibility = false;
 
-export function stopTutorialNarration() {
-  resumeOnVisible = false;
-  if (!activeAudio) return;
-  activeAudio.pause();
-  activeAudio.currentTime = 0;
-  activeAudio = null;
+function clampVolume(volume: number) {
+  return Math.min(1, Math.max(0, volume));
 }
 
-export function pauseTutorialNarration() {
-  if (!activeAudio || activeAudio.paused) return;
-  activeAudio.pause();
-  resumeOnVisible = true;
+function element() {
+  if (!audio) {
+    audio = new Audio();
+    audio.preload = "auto";
+    audio.setAttribute("playsinline", "true");
+  }
+  return audio;
 }
 
-export function resumeTutorialNarration() {
-  if (!activeAudio || !resumeOnVisible) return;
-  resumeOnVisible = false;
-  void activeAudio.play().catch(() => {
-    resumeOnVisible = false;
-  });
+function cancelSpeech() {
+  if (typeof window !== "undefined" && window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+  }
 }
 
-function speakFallback(step: TutorialStep, volume: number) {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
+function sourcesFor(step: TutorialStep) {
+  const ogg = asset.tutorialAudio(step);
+  const mp3 = asset.tutorialAudioMp3(step);
+  const probe = element();
+  const oggOk = probe.canPlayType?.('audio/ogg; codecs="opus"') !== "";
+  return oggOk ? [ogg, mp3] : [mp3, ogg];
+}
+
+function speakFallback(step: TutorialStep, volume: number, token: number) {
+  if (token !== generation || typeof window === "undefined" || !window.speechSynthesis) return;
+  cancelSpeech();
   const utterance = new SpeechSynthesisUtterance(TUTORIAL_VOICES[step]);
   utterance.lang = "pt-BR";
   utterance.volume = volume;
   const voices = window.speechSynthesis.getVoices();
-  const pt = voices.find((v) => v.lang.toLowerCase().startsWith("pt"));
+  const pt = voices.find((voice) => voice.lang.toLowerCase().startsWith("pt"));
   if (pt) utterance.voice = pt;
   window.speechSynthesis.speak(utterance);
 }
 
-/** Tenta OGG (Safari/iOS), depois MP3, depois TTS. */
-export async function playTutorialNarration(
-  step: TutorialStep,
-  volume: number
-): Promise<void> {
-  stopTutorialNarration();
-  if (typeof window === "undefined") return;
-
-  const sources = [asset.tutorialAudio(step), asset.tutorialAudioMp3(step)];
-
-  for (const src of sources) {
-    try {
-      const audio = new Audio(src);
-      audio.volume = Math.min(1, Math.max(0, volume));
-      activeAudio = audio;
-      await new Promise<void>((resolve, reject) => {
-        const done = () => {
-          audio.removeEventListener("ended", done);
-          audio.removeEventListener("error", onErr);
-          resolve();
-        };
-        const onErr = () => reject(new Error("load failed"));
-        audio.addEventListener("ended", done);
-        audio.addEventListener("error", onErr);
-        void audio.play().catch(reject);
-      });
-      return;
-    } catch {
-      activeAudio = null;
-    }
+async function playSource(step: TutorialStep, list: string[], index: number, token: number) {
+  if (token !== generation) return;
+  if (index >= list.length) {
+    speakFallback(step, currentVolume, token);
+    return;
   }
+  const clip = element();
+  clip.pause();
+  clip.src = list[index];
+  clip.volume = currentVolume;
+  clip.currentTime = 0;
+  try {
+    await clip.play();
+    publishNarration();
+  } catch {
+    if (token !== generation) return;
+    await playSource(step, list, index + 1, token);
+  }
+}
 
-  speakFallback(step, volume);
+export function unlockNarration() {
+  const clip = element();
+  if (heldForVisibility && currentStep && !clip.ended) {
+    heldForVisibility = false;
+    void clip.play().catch(() => {
+      heldForVisibility = true;
+    });
+  }
+}
+
+export function setNarrationVolume(volume: number) {
+  currentVolume = clampVolume(volume);
+  if (audio) audio.volume = currentVolume;
+}
+
+export function stopTutorialNarration() {
+  generation += 1;
+  heldForVisibility = false;
+  currentStep = null;
+  if (audio) {
+    audio.pause();
+    audio.currentTime = 0;
+  }
+  cancelSpeech();
+  publishNarration();
+}
+
+export function pauseTutorialNarration() {
+  if (!audio || audio.paused || audio.ended) return;
+  audio.pause();
+  heldForVisibility = true;
+  publishNarration();
+}
+
+export function resumeTutorialNarration() {
+  if (!heldForVisibility || !audio || audio.ended || !currentStep) return;
+  heldForVisibility = false;
+  void audio.play().catch(() => {
+    heldForVisibility = true;
+  });
+}
+
+export function playTutorialNarration(step: TutorialStep, volume = currentVolume, force = false) {
+  if (!force && currentStep === step && audio && !audio.paused && !audio.ended) return;
+  const token = ++generation;
+  currentStep = step;
+  currentVolume = clampVolume(volume);
+  heldForVisibility = false;
+  cancelSpeech();
+  void playSource(step, sourcesFor(step), 0, token);
+}
+
+export function replayNarration(step: TutorialStep | null = currentStep) {
+  if (!step) return;
+  unlockNarration();
+  playTutorialNarration(step, currentVolume, true);
+}
+
+export function ensureNarration(step: TutorialStep, volume = currentVolume) {
+  unlockNarration();
+  playTutorialNarration(step, volume, false);
+}
+
+export function narrationSnapshot() {
+  return {
+    step: currentStep,
+    paused: audio ? audio.paused : true,
+    src: audio?.src ?? "",
+    currentTime: audio?.currentTime ?? 0,
+    generation,
+  };
+}
+
+function publishNarration() {
+  if (typeof window === "undefined") return;
+  (window as Window & { __narration?: ReturnType<typeof narrationSnapshot> }).__narration = narrationSnapshot();
 }

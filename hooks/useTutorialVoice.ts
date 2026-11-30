@@ -1,31 +1,34 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useEffect } from "react";
 import type { TutorialStep } from "@/stores/tutorialStore";
+import { useTutorialStore } from "@/stores/tutorialStore";
 import { useUiStore } from "@/stores/uiStore";
-import { playTutorialNarration, stopTutorialNarration } from "@/lib/audio/tutorialNarration";
+import {
+  playTutorialNarration,
+  setNarrationVolume,
+  stopTutorialNarration,
+} from "@/lib/audio/tutorialNarration";
 
-export function useTutorialVoice(step: TutorialStep | null, enabled: boolean, replayKey = 0) {
+export function useTutorialVoice(step: TutorialStep | null, enabled: boolean) {
   const narrationEnabled = useUiStore((s) => s.narrationEnabled);
   const narrationVolume = useUiStore((s) => s.narrationVolume);
 
-  const cancel = useCallback(() => {
-    stopTutorialNarration();
-    if (typeof window !== "undefined" && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
-  }, []);
+  useEffect(() => {
+    setNarrationVolume(narrationVolume);
+  }, [narrationVolume]);
 
   useEffect(() => {
-    if (!enabled || !step || !narrationEnabled) {
-      cancel();
-      return;
-    }
+    if (!enabled || !step || !narrationEnabled) stopTutorialNarration();
+  }, [enabled, step, narrationEnabled]);
 
-    void playTutorialNarration(step, narrationVolume);
+  useEffect(() => {
+    if (!enabled || !narrationEnabled) return;
+    return useTutorialStore.subscribe((state, previous) => {
+      if (!state.active || state.step === previous.step) return;
+      playTutorialNarration(state.step, useUiStore.getState().narrationVolume);
+    });
+  }, [enabled, narrationEnabled]);
 
-    return () => cancel();
-  }, [step, enabled, narrationEnabled, narrationVolume, replayKey, cancel]);
-
-  return { cancel };
+  useEffect(() => () => stopTutorialNarration(), []);
 }

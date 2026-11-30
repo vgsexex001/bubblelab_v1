@@ -11,10 +11,13 @@ import { useGameStore } from "@/stores/gameStore";
 import { useTutorialStore } from "@/stores/tutorialStore";
 import { resolveRound, startRound } from "@/lib/api/roundClient";
 import { canvasSizeForArena } from "@/lib/engine/arenaLayout.mjs";
+import { renderScale, worldSize } from "@/lib/engine/pointerWorld.mjs";
 
 interface GameEngineProps {
   width?: number;
   height?: number;
+  cssWidth?: number;
+  cssHeight?: number;
   targetOutcome: TargetOutcome;
   multiplier: number;
   trainingMode?: boolean;
@@ -25,9 +28,19 @@ interface GameEngineProps {
   onTrainingScore?: (points: number) => void;
 }
 
+function pinCanvas(game: Phaser.Game, cssWidth: number, cssHeight: number) {
+  const canvas = game.canvas;
+  canvas.style.width = `${cssWidth}px`;
+  canvas.style.height = `${cssHeight}px`;
+  canvas.style.touchAction = "none";
+  game.scale.refresh();
+}
+
 export function GameEngine({
   width = 360,
   height = 520,
+  cssWidth = width,
+  cssHeight = height,
   targetOutcome,
   multiplier,
   trainingMode,
@@ -57,7 +70,7 @@ export function GameEngine({
     if (!containerRef.current || gameRef.current) return;
     const sceneKey = `${width}x${height}:${targetOutcome}:${multiplier}:${trainingMode ? 1 : 0}:${roundKey}`;
 
-    gameRef.current = bootBubbleLabGame(
+    const game = bootBubbleLabGame(
       containerRef.current,
       {
         width,
@@ -77,6 +90,8 @@ export function GameEngine({
         onTrainingScore: (points: number) => callbacksRef.current.onTrainingScore?.(points),
       }
     );
+    pinCanvas(game, cssWidth, cssHeight);
+    gameRef.current = game;
     bootKey.current = sceneKey;
 
     return () => {
@@ -108,9 +123,10 @@ export function GameEngine({
     const game = gameRef.current;
     if (!game) return;
     const sceneKey = `${width}x${height}:${targetOutcome}:${multiplier}:${trainingMode ? 1 : 0}:${roundKey}`;
+    game.scale.resize(width, height);
+    pinCanvas(game, cssWidth, cssHeight);
     if (bootKey.current === sceneKey) return;
     bootKey.current = sceneKey;
-    game.scale.resize(width, height);
     game.scene.start("GameScene", {
       config: { width, height, targetOutcome, multiplier, trainingMode },
       callbacks: {
@@ -124,14 +140,14 @@ export function GameEngine({
         onTrainingScore: (points: number) => callbacksRef.current.onTrainingScore?.(points),
       },
     });
-  }, [targetOutcome, multiplier, width, height, trainingMode, roundKey, onPlaySound]);
+  }, [targetOutcome, multiplier, width, height, cssWidth, cssHeight, trainingMode, roundKey, onPlaySound]);
 
   return (
     <div
       ref={containerRef}
       data-tutorial-anchor="arena"
-      className="w-full touch-none overflow-hidden rounded-2xl border border-violet-400/25 shadow-magic"
-      style={{ maxWidth: width, height, touchAction: "none" }}
+      className="touch-none overflow-hidden rounded-2xl border border-violet-400/25 shadow-magic"
+      style={{ width: cssWidth, height: cssHeight, touchAction: "none" }}
     />
   );
 }
@@ -153,7 +169,10 @@ export function GameEngineConnected({ trainingMode = false }: { trainingMode?: b
   const tutorialNext = useTutorialStore((s) => s.next);
   const tutorialActive = useTutorialStore((s) => s.active);
 
-  const [size, setSize] = useState(() => canvasSizeForArena(360, 640));
+  const [size, setSize] = useState(() => {
+    const css = canvasSizeForArena(360, 640);
+    return { cssW: css.w, cssH: css.h, scale: 1 };
+  });
 
   useEffect(() => {
     const update = () => {
@@ -168,7 +187,12 @@ export function GameEngineConnected({ trainingMode = false }: { trainingMode?: b
       const maxW = Math.min(440, Math.max(280, Math.floor(viewportW - 8)));
       const maxH = Math.max(340, Math.floor(viewportH - chrome));
       const next = canvasSizeForArena(maxW, maxH);
-      setSize((current) => (current.w === next.w && current.h === next.h ? current : next));
+      const scale = renderScale(next.w, window.devicePixelRatio || 1);
+      setSize((current) =>
+        current.cssW === next.w && current.cssH === next.h && current.scale === scale
+          ? current
+          : { cssW: next.w, cssH: next.h, scale }
+      );
     };
     update();
     window.addEventListener("resize", update);
@@ -271,7 +295,7 @@ export function GameEngineConnected({ trainingMode = false }: { trainingMode?: b
     return (
       <div
         className="flex w-full items-center justify-center rounded-2xl border border-violet-500/20 bg-[#1a0a2e]/50 text-violet-200/60"
-        style={{ height: size.h, maxWidth: size.w }}
+        style={{ height: size.cssH, width: size.cssW }}
       >
         Preparando rodada…
       </div>
@@ -280,8 +304,10 @@ export function GameEngineConnected({ trainingMode = false }: { trainingMode?: b
 
   return (
     <GameEngine
-      width={size.w}
-      height={size.h}
+      width={worldSize(size.cssW, size.cssH, size.scale).w}
+      height={worldSize(size.cssW, size.cssH, size.scale).h}
+      cssWidth={size.cssW}
+      cssHeight={size.cssH}
       trainingMode={trainingMode}
       roundKey={trainingMode ? "training" : gameId ?? "boot"}
       targetOutcome={trainingMode ? "win" : targetOutcome}

@@ -10,6 +10,7 @@ import { asset } from "@/lib/assets/paths";
 import { clipPathAtFirstHit, pointAlong, traceAim, type Point } from "@/lib/engine/aimPhysics";
 import { GRID_COLS, GRID_ROWS } from "@/lib/engine/gridFit.mjs";
 import { layoutArena } from "@/lib/engine/arenaLayout.mjs";
+import { aimAngleFromPoints, clientToWorld } from "@/lib/engine/pointerWorld.mjs";
 import {
   bombCells,
   chooseAttach,
@@ -72,6 +73,8 @@ export class GameScene extends Phaser.Scene {
   private nextY = 0;
   private mascotX = 0;
   private bubbleRadius = 16;
+  private lastPointer = { x: 0, y: 0 };
+  private lastSegment = { x1: 0, y1: 0, x2: 0, y2: 0 };
 
   constructor() {
     super({ key: "GameScene" });
@@ -121,6 +124,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.bombFlash.setDepth(21);
 
+    this.sharpenTextures();
     this.buildGrid();
     if (this.config.trainingMode) {
       this.placeSpecial(2, 3, "bomb");
@@ -135,18 +139,14 @@ export class GameScene extends Phaser.Scene {
     this.ghostLine = this.add.graphics().setDepth(15);
     this.drawDangerLine();
 
-    this.input.on("pointerdown", () => {
+    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
       this.isDragging = true;
+      this.aimAtPointer(p);
     });
 
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
       if (!this.isDragging) return;
-      const dx = p.x - this.shooterX;
-      const dy = this.shooterY - p.y;
-      let angle = Math.atan2(dy, dx);
-      angle = Phaser.Math.Clamp(angle, -Math.PI + 0.22, -0.22);
-      this.aimAngle = angle;
-      this.drawAimPreview();
+      this.aimAtPointer(p);
     });
 
     this.input.on("pointerup", () => {
@@ -194,13 +194,82 @@ export class GameScene extends Phaser.Scene {
     this.bubbleRadius = fitted.radius;
   }
 
+  private sharpenTextures() {
+    const mode = Phaser.Textures.FilterMode.LINEAR;
+    this.textures.getTextureKeys().forEach((key) => {
+      if (key === "__MISSING") return;
+      this.textures.get(key).setFilter(mode);
+    });
+  }
+
+  private clientFromEvent(event: Event) {
+    if ("touches" in event || "changedTouches" in event) {
+      const touchEvent = event as TouchEvent;
+      const touch = touchEvent.touches?.[0] || touchEvent.changedTouches?.[0];
+      if (!touch) return null;
+      return { x: touch.clientX, y: touch.clientY };
+    }
+    if ("clientX" in event && "clientY" in event) {
+      const mouse = event as MouseEvent;
+      return { x: mouse.clientX, y: mouse.clientY };
+    }
+    return null;
+  }
+
+  private aimAtPointer(pointer: Phaser.Input.Pointer) {
+    const canvas = this.game.canvas;
+    const rect = canvas.getBoundingClientRect();
+    const client = pointer.event ? this.clientFromEvent(pointer.event) : null;
+    const world = client
+      ? clientToWorld(client.x, client.y, rect, this.config.width, this.config.height)
+      : { x: pointer.x, y: pointer.y };
+    if (!world) return;
+    this.lastPointer = world;
+    this.aimAngle = aimAngleFromPoints(this.shooterX, this.shooterY, world.x, world.y);
+    this.drawAimPreview();
+    this.publishProbe();
+  }
+
   private publishProbe() {
     if (typeof window === "undefined") return;
     const game = this.game;
-    (window as Window & { __bubblelab?: { fps: () => number; textures: () => number; shots: number } }).__bubblelab = {
+    const canvas = game.canvas;
+    (window as Window & {
+      __bubblelab?: {
+        fps: () => number;
+        textures: () => number;
+        shots: number;
+        worldWidth: number;
+        worldHeight: number;
+        backingWidth: number;
+        cssWidth: number;
+        aimAngle: number;
+        shooterX: number;
+        shooterY: number;
+        pointerX: number;
+        pointerY: number;
+        segmentX1: number;
+        segmentY1: number;
+        segmentX2: number;
+        segmentY2: number;
+      };
+    }).__bubblelab = {
       fps: () => game.loop.actualFps,
       textures: () => Object.keys(game.textures.list).length,
       shots: shotsFired,
+      worldWidth: this.config.width,
+      worldHeight: this.config.height,
+      backingWidth: canvas.width,
+      cssWidth: canvas.clientWidth,
+      aimAngle: this.aimAngle,
+      shooterX: this.shooterX,
+      shooterY: this.shooterY,
+      pointerX: this.lastPointer.x,
+      pointerY: this.lastPointer.y,
+      segmentX1: this.lastSegment.x1,
+      segmentY1: this.lastSegment.y1,
+      segmentX2: this.lastSegment.x2,
+      segmentY2: this.lastSegment.y2,
     };
   }
 
@@ -464,6 +533,10 @@ export class GameScene extends Phaser.Scene {
       .setTexture(TEXTURE[this.currentKind])
       .setPosition(attach.x, attach.y)
       .setVisible(true);
+    const next = path[1];
+    if (next) {
+      this.lastSegment = { x1: path[0].x, y1: path[0].y, x2: next.x, y2: next.y };
+    }
   }
 
   private fireShot() {
@@ -672,7 +745,13 @@ export function bootBubbleLabGame(
       autoCenter: Phaser.Scale.NO_CENTER,
     },
     fps: { target: 60, forceSetTimeOut: false },
-    render: { antialias: true, pixelArt: false, roundPixels: true },
+    render: {
+      antialias: true,
+      antialiasGL: true,
+      pixelArt: false,
+      roundPixels: false,
+      mipmapFilter: "LINEAR",
+    },
   });
   game.scene.start("GameScene", { config, callbacks });
   return game;
