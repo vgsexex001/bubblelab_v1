@@ -8,14 +8,13 @@ import type {
 } from "@/lib/engine/types";
 import { asset } from "@/lib/assets/paths";
 import { firstBubbleHitOnPath, traceAim } from "@/lib/engine/aimPhysics";
+import { GRID_COLS, GRID_PAD, GRID_ROWS, bubbleRadiusFor } from "@/lib/engine/gridFit.mjs";
 
 const COLORS: BubbleColor[] = ["red", "green", "blue", "yellow", "purple", "orange"];
 
-const ROWS = 8;
-const COLS = 11;
-const BUBBLE_RADIUS = 18;
+const ROWS = GRID_ROWS;
+const COLS = GRID_COLS;
 const GRID_OFFSET_Y = 52;
-const WALL_PAD = 22;
 
 const TEXTURE: Record<BubbleKind, string> = {
   red: "bubble-red",
@@ -54,6 +53,7 @@ export class GameScene extends Phaser.Scene {
   private popEmitter?: Phaser.GameObjects.Particles.ParticleEmitter;
   private bombFlash?: Phaser.GameObjects.Particles.ParticleEmitter;
   private companion?: Phaser.GameObjects.Sprite;
+  private bubbleRadius = 16;
 
   constructor() {
     super({ key: "GameScene" });
@@ -82,6 +82,7 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.config;
+    this.bubbleRadius = bubbleRadiusFor(width, height);
     this.shooterX = width / 2;
     this.shooterY = height - 64;
     this.dangerLineY = this.shooterY - 140;
@@ -173,9 +174,13 @@ export class GameScene extends Phaser.Scene {
       }
       return null;
     };
+    const shooter = {
+      left: rect.left + this.shooterX * sx,
+      top: rect.top + (this.shooterY - 8) * sy,
+    };
     window.dispatchEvent(
       new CustomEvent("bubblelab:anchors", {
-        detail: { bomb: locate("bomb"), stone: locate("stone") },
+        detail: { bomb: locate("bomb"), stone: locate("stone"), shooter },
       })
     );
   }
@@ -257,15 +262,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private cellToWorld(row: number, col: number) {
-    const stagger = row % 2 === 0 ? 0 : BUBBLE_RADIUS;
-    const x = stagger + BUBBLE_RADIUS + col * BUBBLE_RADIUS * 2 + WALL_PAD;
-    const y = GRID_OFFSET_Y + row * (BUBBLE_RADIUS * 1.75);
+    const stagger = row % 2 === 0 ? 0 : this.bubbleRadius;
+    const x = stagger + this.bubbleRadius + col * this.bubbleRadius * 2 + GRID_PAD;
+    const y = GRID_OFFSET_Y + row * (this.bubbleRadius * 1.75);
     return { x, y };
   }
 
   private spawnBubbleImage(x: number, y: number, kind: BubbleKind) {
     const key = TEXTURE[kind];
-    const img = this.add.image(x, y, key).setDisplaySize(BUBBLE_RADIUS * 2.15, BUBBLE_RADIUS * 2.15);
+    const img = this.add.image(x, y, key).setDisplaySize(this.bubbleRadius * 2.15, this.bubbleRadius * 2.15);
     img.setDepth(8);
     return img;
   }
@@ -332,7 +337,7 @@ export class GameScene extends Phaser.Scene {
 
     const nx = this.config.width - 48;
     this.nextBubble = this.spawnBubbleImage(nx, this.shooterY, this.nextKind);
-    this.nextBubble.setDisplaySize(BUBBLE_RADIUS * 1.6, BUBBLE_RADIUS * 1.6);
+    this.nextBubble.setDisplaySize(this.bubbleRadius * 1.6, this.bubbleRadius * 1.6);
     this.nextBubble.setDepth(11);
     this.nextLabel = this.add
       .text(nx, this.shooterY + 22, "PRÓXIMA", {
@@ -363,7 +368,7 @@ export class GameScene extends Phaser.Scene {
       this.aimAngle,
       this.config.width,
       GRID_OFFSET_Y,
-      WALL_PAD
+      GRID_PAD
     );
   }
 
@@ -390,7 +395,7 @@ export class GameScene extends Phaser.Scene {
     const last = points[points.length - 1];
     const ghost = this.add
       .image(last.x, last.y, TEXTURE[this.currentKind])
-      .setDisplaySize(BUBBLE_RADIUS * 1.5, BUBBLE_RADIUS * 1.5)
+      .setDisplaySize(this.bubbleRadius * 1.5, this.bubbleRadius * 1.5)
       .setAlpha(0.35)
       .setDepth(14);
     this.time.delayedCall(16, () => ghost.destroy());
@@ -426,7 +431,7 @@ export class GameScene extends Phaser.Scene {
     let bestD = Infinity;
     for (let c = 0; c < COLS; c++) {
       if (this.grid[row][c]) continue;
-      const x = stagger + BUBBLE_RADIUS + c * BUBBLE_RADIUS * 2 + WALL_PAD;
+      const x = stagger + this.bubbleRadius + c * this.bubbleRadius * 2 + GRID_PAD;
       const d = Math.abs(x - endX);
       if (d < bestD) {
         bestD = d;
@@ -442,7 +447,7 @@ export class GameScene extends Phaser.Scene {
     this.callbacks.onShotFired?.();
 
     const trace = this.computeAimTrace();
-    const hit = firstBubbleHitOnPath(trace.points, this.gatherOccupied(), BUBBLE_RADIUS);
+    const hit = firstBubbleHitOnPath(trace.points, this.gatherOccupied(), this.bubbleRadius);
     const attach = this.findAttachSlot(hit, trace.end.x, trace.end.y);
 
     const projectile = this.spawnBubbleImage(this.shooterX, this.shooterY - 24, this.currentKind);
@@ -483,7 +488,7 @@ export class GameScene extends Phaser.Scene {
     this.currentBubble.setDepth(12);
     const nx = this.config.width - 48;
     this.nextBubble = this.spawnBubbleImage(nx, this.shooterY, this.nextKind);
-    this.nextBubble.setDisplaySize(BUBBLE_RADIUS * 1.6, BUBBLE_RADIUS * 1.6);
+    this.nextBubble.setDisplaySize(this.bubbleRadius * 1.6, this.bubbleRadius * 1.6);
     this.nextBubble.setDepth(11);
   }
 

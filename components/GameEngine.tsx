@@ -79,6 +79,7 @@ export function GameEngine({
   useEffect(() => {
     const game = gameRef.current;
     if (!game) return;
+    game.scale.resize(width, height);
     game.scene.start("GameScene", {
       config: { width, height, targetOutcome, multiplier, trainingMode },
       callbacks: {
@@ -124,14 +125,23 @@ export function GameEngineConnected({ trainingMode = false }: { trainingMode?: b
 
   useEffect(() => {
     const update = () => {
-      const w = Math.min(420, Math.max(320, window.innerWidth - 16));
-      const h = Math.min(560, Math.max(480, window.innerHeight * 0.58));
+      const viewport = window.visualViewport;
+      const viewportW = viewport?.width ?? window.innerWidth;
+      const viewportH = viewport?.height ?? window.innerHeight;
+      const w = Math.min(440, Math.max(300, Math.floor(viewportW - 12)));
+      const dock = tutorialActive && tutorialStep !== "welcome" ? 108 : 0;
+      const chrome = 148 + dock;
+      const h = Math.max(420, Math.floor(viewportH - chrome));
       setSize({ w, h });
     };
     update();
     window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
+    window.visualViewport?.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("resize", update);
+    };
+  }, [tutorialActive, tutorialStep]);
 
   const resolvingRef = useRef(false);
 

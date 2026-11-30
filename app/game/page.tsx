@@ -49,10 +49,15 @@ function GameScreenInner() {
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1a0a2e]/20 via-transparent to-[#0c0618]/70" aria-hidden />
       <GameHUD />
-      <main className="relative z-[1] mx-auto mt-2 flex w-full max-w-lg justify-center px-2">
+      {training && (
+        <p className="relative z-[1] px-3 pt-1 text-center text-[11px] font-bold uppercase tracking-wide text-amber-200">
+          Modo treino · valores simulados · sem movimentar saldo
+        </p>
+      )}
+      <TutorialOverlay bootTraining={isTutorialUrl} />
+      <main className="relative z-[1] mx-auto mt-1 flex w-full max-w-lg justify-center px-1.5">
         <GameEngineConnected trainingMode={training} />
       </main>
-      <TutorialOverlay bootTraining={isTutorialUrl} />
       <DepositModal open={isDepositOpen} onClose={closeDeposit} />
       <WithdrawModal open={isWithdrawOpen} onClose={closeWithdraw} />
     </div>

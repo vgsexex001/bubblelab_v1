@@ -18,6 +18,7 @@ export function TutorialOverlay({
   const { active, step, next, skip, start } = useTutorialStore();
   const [replayKey, setReplayKey] = useState(0);
   const spotlight = useTutorialSpotlight(active ? step : "welcome");
+  const shooter = useShooterHand(active && step !== "welcome");
 
   useEffect(() => {
     if (bootTraining && !active) {
@@ -86,33 +87,34 @@ export function TutorialOverlay({
       {spotlight && (
         <div
           className="pointer-events-none fixed z-40 rounded-2xl border-2 border-magic-gold/90"
-          style={{ ...spotlight, boxShadow: "0 0 0 9999px rgba(8,4,18,0.72)" }}
+          style={{ ...spotlight, boxShadow: "0 0 0 9999px rgba(8,4,18,0.5)" }}
         />
       )}
 
-      <motion.div
-        key={step}
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="pointer-events-none fixed inset-x-0 top-28 z-50 mx-auto max-w-sm px-6 text-center"
+      {step === "aim" && shooter && (
+        <motion.div
+          className="pointer-events-none fixed z-50"
+          style={{ left: shooter.left - 54, top: shooter.top - 4 }}
+          animate={{ x: [10, -4, 10], y: [10, -52, 10] }}
+          transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }}
+        >
+          <Image
+            src="/assets/ui/hand-pointer.svg"
+            alt=""
+            width={56}
+            height={56}
+            className="drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
+          />
+        </motion.div>
+      )}
+
+      <article
+        data-tutorial-card
+        className="relative z-[2] mx-3 mb-1 mt-1 flex flex-col items-center gap-1.5"
       >
-        <p className="text-base font-semibold leading-relaxed text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
+        <p className="max-w-sm rounded-2xl bg-[#12081f]/92 px-3 py-1.5 text-center text-[13px] font-semibold leading-snug text-white ring-1 ring-white/15">
           {copy.body}
         </p>
-        <p className="mt-2 text-[10px] text-violet-200/70">Modo treino · valores simulados</p>
-      </motion.div>
-
-      <motion.div
-        className="pointer-events-none fixed bottom-32 right-[22%] z-50"
-        animate={{ y: [0, -10, 0] }}
-        transition={{ repeat: Infinity, duration: 1.2 }}
-      >
-        {step === "aim" && (
-          <Image src="/assets/ui/hand-pointer.svg" alt="" width={56} height={56} className="drop-shadow-lg" />
-        )}
-      </motion.div>
-
-      <article className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-0 right-0 z-50 flex flex-col items-center gap-2 px-4">
         {tapToContinue && (
           <button
             type="button"
@@ -155,12 +157,34 @@ export function TutorialOverlay({
   );
 }
 
+function useShooterHand(enabled: boolean): { left: number; top: number } | null {
+  const [hand, setHand] = useState<{ left: number; top: number } | null>(null);
+
+  useEffect(() => {
+    if (!enabled) {
+      setHand(null);
+      return;
+    }
+    const onAnchors = (event: Event) => {
+      const shooter = (event as CustomEvent).detail?.shooter as { left: number; top: number } | null;
+      if (shooter) setHand(shooter);
+    };
+    window.addEventListener("bubblelab:anchors", onAnchors);
+    return () => window.removeEventListener("bubblelab:anchors", onAnchors);
+  }, [enabled]);
+
+  return hand;
+}
+
 function useTutorialSpotlight(step: TutorialStep): CSSProperties | null {
   const [box, setBox] = useState<CSSProperties | null>(null);
 
   useEffect(() => {
-    let anchors: { bomb?: { left: number; top: number } | null; stone?: { left: number; top: number } | null } =
-      {};
+    let anchors: {
+      bomb?: { left: number; top: number } | null;
+      stone?: { left: number; top: number } | null;
+      shooter?: { left: number; top: number } | null;
+    } = {};
 
     const place = () => {
       if (step === "welcome" || step === "done") {
@@ -174,11 +198,14 @@ function useTutorialSpotlight(step: TutorialStep): CSSProperties | null {
         setBox({ top: r.top - 6, left: r.left - 8, width: r.width + 16, height: r.height + 12 });
         return;
       }
-      if (step === "aim") {
-        const el = document.querySelector("[data-tutorial-anchor='arena']");
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        setBox({ top: r.bottom - 128, left: r.left + r.width / 2 - 72, width: 144, height: 112 });
+      if (step === "aim" && anchors.shooter) {
+        setBox({
+          top: anchors.shooter.top - 36,
+          left: anchors.shooter.left - 48,
+          width: 96,
+          height: 96,
+          borderRadius: 999,
+        });
         return;
       }
       const point = step === "bomb" ? anchors.bomb : step === "stone" ? anchors.stone : null;
