@@ -12,6 +12,7 @@
   --magic-gold: #f5d547;
   --card-glass: rgba(28, 12, 52, 0.85);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
 }
 
 html {
@@ -24,6 +25,8 @@ body {
   background: var(--background);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   overflow-x: hidden;
+  min-height: 100dvh;
+  padding-top: var(--safe-top);
 }
 
 @layer utilities {
@@ -49,7 +52,7 @@ body {
     box-shadow:
       0 0 40px rgba(124, 58, 237, 0.15),
       inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(12px);
+    backdrop-filter: blur(4px);
   }
   .glow-border {
     box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.35), 0 0 24px rgba(124, 58, 237, 0.2);

@@ -41,10 +41,10 @@ function GameScreenInner() {
   const training = active || isTutorialUrl;
 
   return (
-    <div className="relative min-h-screen overflow-hidden pb-6">
+    <div className="relative min-h-dvh overflow-hidden pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)]">
       <div
         className="pointer-events-none absolute inset-0 bg-cover bg-top opacity-95"
-        style={{ backgroundImage: "url(/assets/backgrounds/forest-arena.webp)" }}
+        style={{ backgroundImage: "url(/assets/backgrounds/night-forest.svg)" }}
         aria-hidden
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1a0a2e]/20 via-transparent to-[#0c0618]/70" aria-hidden />

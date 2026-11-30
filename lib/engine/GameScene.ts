@@ -73,9 +73,9 @@ export class GameScene extends Phaser.Scene {
       });
     }
     if (!this.textures.exists("companion")) {
-      this.load.spritesheet("companion", "/assets/characters/witch-companion-sheet.jpg", {
-        frameWidth: 320,
-        frameHeight: 720,
+      this.load.spritesheet("companion", "/assets/characters/companion-sheet.png", {
+        frameWidth: 160,
+        frameHeight: 200,
       });
     }
   }
@@ -149,6 +149,35 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.drawAimPreview();
+    this.time.delayedCall(180, () => this.publishAnchors());
+    this.scale.on("resize", () => this.publishAnchors());
+  }
+
+  private publishAnchors() {
+    if (typeof window === "undefined") return;
+    const canvas = this.game.canvas;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const sx = rect.width / this.config.width;
+    const sy = rect.height / this.config.height;
+    const locate = (kind: "bomb" | "stone") => {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = this.grid[r]?.[c];
+          if (cell?.kind !== kind) continue;
+          return {
+            left: rect.left + cell.sprite.x * sx,
+            top: rect.top + cell.sprite.y * sy,
+          };
+        }
+      }
+      return null;
+    };
+    window.dispatchEvent(
+      new CustomEvent("bubblelab:anchors", {
+        detail: { bomb: locate("bomb"), stone: locate("stone") },
+      })
+    );
   }
 
   private drawDangerLine() {
@@ -264,7 +293,7 @@ export class GameScene extends Phaser.Scene {
     const x = 42;
     const y = this.shooterY - 36;
     this.companion = this.add.sprite(x, y, "companion", 0);
-    this.companion.setScale(0.11);
+    this.companion.setDisplaySize(78, 98);
     this.companion.setDepth(13);
     this.companion.play("companion-idle");
 

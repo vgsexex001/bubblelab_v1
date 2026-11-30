@@ -1,17 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72">
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
-    <radialGradient id="g" cx="35%" cy="30%" r="65%">
-      <stop offset="0%" stop-color="#4ade80" stop-opacity="1"/>
-      <stop offset="55%" stop-color="#15803d" stop-opacity="1"/>
-      <stop offset="100%" stop-color="#0a0512" stop-opacity=".85"/>
+    <radialGradient id="b-green" cx="36%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#d9ffe8"/>
+      <stop offset="42%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#065f46"/>
     </radialGradient>
-    <radialGradient id="shine" cx="30%" cy="25%" r="35%">
+    <radialGradient id="b-green-shine" cx="32%" cy="28%" r="28%">
       <stop offset="0%" stop-color="#fff" stop-opacity=".95"/>
       <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <circle cx="36" cy="36" r="34" fill="url(#g)"/>
-  <ellipse cx="24.48" cy="20.160000000000004" rx="10" ry="7" fill="url(#shine)"/>
-  <circle cx="36" cy="36" r="34" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.5"/>
+  <circle cx="128" cy="132" r="108" fill="#000" opacity=".28"/>
+  <circle cx="128" cy="124" r="108" fill="url(#b-green)"/>
+  <ellipse cx="92" cy="78" rx="36" ry="22" fill="url(#b-green-shine)"/>
+  <circle cx="128" cy="124" r="108" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="4"/>
   
 </svg>

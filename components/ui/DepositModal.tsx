@@ -136,15 +136,16 @@ export function DepositModal({ open, onClose, defaultAmountCents = 2000 }: Depos
 
             <div className="relative">
               <Image
-                src="/assets/ui/deposit-banner.webp"
+                src="/assets/ui/deposit-scene.svg"
+                unoptimized
                 alt=""
                 width={780}
                 height={331}
                 className="h-auto w-full object-cover object-top"
                 priority
               />
-              <p id="deposit-title" className="sr-only">
-                Quanto maior seu depósito, maiores suas chances
+              <p id="deposit-title" className="px-4 pb-2 pt-3 text-sm font-bold leading-snug text-white">
+                Depósito via PIX. O saldo só entra depois da confirmação do pagamento.
               </p>
             </div>
 

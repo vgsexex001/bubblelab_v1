@@ -23,10 +23,13 @@ export function GameHUD() {
           <p className="text-[10px] text-violet-200/50">Entrada</p>
           <p className="text-sm font-bold text-magic-gold">{centsToBRLDisplay(entryStakeCents)}</p>
         </div>
-        <div className="flex-1 text-center">
+        <div className="flex-1 text-center" data-tutorial-anchor="progress">
           <p className="text-xl font-black text-magic-money drop-shadow-[0_0_10px_rgba(74,222,128,0.4)]">
             {sessionDisplay}
           </p>
+          {tutorialActive && (
+            <p className="text-[9px] uppercase tracking-wide text-amber-200/80">Valor simulado</p>
+          )}
           <div className="mx-auto mt-1 h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-black/40">
             <div
               className="h-full rounded-full bg-gradient-to-r from-violet-400 to-emerald-400 transition-all duration-500"

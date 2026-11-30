@@ -1,12 +1,13 @@
 /** Caminhos preferindo WebP (JPEG mantido como fallback legado). */
 export const asset = {
   backgrounds: {
-    forestArena: "/assets/backgrounds/forest-arena.webp",
-    forestAuth: "/assets/backgrounds/forest-auth.webp",
+    forestArena: "/assets/backgrounds/night-forest.svg",
+    forestAuth: "/assets/backgrounds/night-forest.svg",
   },
   ui: {
-    heroPlayBanner: "/assets/ui/hero-play-banner.webp",
-    depositBanner: "/assets/ui/deposit-banner.webp",
+    heroPlayBanner: "/assets/ui/play-hero.svg",
+    depositBanner: "/assets/ui/deposit-scene.svg",
+    welcomeBanner: "/assets/ui/welcome-banner.svg",
     handPointer: "/assets/ui/hand-pointer.svg",
   },
   brand: {

@@ -31,7 +31,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-violet-500/25 bg-[#0c0618]/96 pb-safe backdrop-blur-md"
+      className="fixed bottom-0 left-0 right-0 z-40 border-t border-violet-500/25 bg-[#0c0618] pb-safe"
       aria-label="Navegação principal"
     >
       <ul className="mx-auto flex max-w-lg items-end justify-between px-2 pt-2">

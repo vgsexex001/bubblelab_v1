@@ -17,6 +17,7 @@ export function TutorialOverlay({
 }) {
   const { active, step, next, skip, start } = useTutorialStore();
   const [replayKey, setReplayKey] = useState(0);
+  const spotlight = useTutorialSpotlight(active ? step : "welcome");
 
   useEffect(() => {
     if (bootTraining && !active) {
@@ -38,7 +39,7 @@ export function TutorialOverlay({
     return (
       <AnimatePresence>
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
@@ -49,11 +50,12 @@ export function TutorialOverlay({
           >
             <div className="rounded-[1.35rem] bg-gradient-to-b from-violet-900/90 to-[#1a0a2e] p-4">
               <Image
-                src="/assets/ui/hero-play-banner.webp"
+                src="/assets/ui/welcome-banner.svg"
                 alt=""
-                width={400}
-                height={120}
-                className="mb-3 h-24 w-full rounded-2xl object-cover"
+                width={800}
+                height={280}
+                unoptimized
+                className="mb-3 h-28 w-full rounded-2xl object-cover"
               />
               <h2 className="text-center text-lg font-bold text-white">{copy.title}</h2>
               <p className="mt-2 text-center text-sm leading-relaxed text-violet-100/85">{copy.body}</p>
@@ -78,15 +80,13 @@ export function TutorialOverlay({
   }
 
   const tapToContinue = step !== "aim";
-  const spotlight = spotlightForStep(step);
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px]" aria-hidden />
       {spotlight && (
         <div
-          className="pointer-events-none fixed z-40 rounded-full border-2 border-magic-gold/90 bg-magic-gold/10 shadow-[0_0_24px_rgba(245,213,71,0.45)]"
-          style={spotlight}
+          className="pointer-events-none fixed z-40 rounded-2xl border-2 border-magic-gold/90"
+          style={{ ...spotlight, boxShadow: "0 0 0 9999px rgba(8,4,18,0.72)" }}
         />
       )}
 
@@ -112,7 +112,7 @@ export function TutorialOverlay({
         )}
       </motion.div>
 
-      <article className="fixed bottom-6 left-0 right-0 z-50 flex flex-col items-center gap-2 px-4">
+      <article className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-0 right-0 z-50 flex flex-col items-center gap-2 px-4">
         {tapToContinue && (
           <button
             type="button"
@@ -155,15 +155,52 @@ export function TutorialOverlay({
   );
 }
 
-function spotlightForStep(step: TutorialStep): CSSProperties | null {
-  switch (step) {
-    case "progress":
-      return { top: 72, left: "18%", width: "64%", height: 56 };
-    case "bomb":
-      return { top: 150, right: "20%", width: 56, height: 56 };
-    case "stone":
-      return { top: 150, right: "12%", width: 56, height: 56 };
-    default:
-      return null;
-  }
+function useTutorialSpotlight(step: TutorialStep): CSSProperties | null {
+  const [box, setBox] = useState<CSSProperties | null>(null);
+
+  useEffect(() => {
+    let anchors: { bomb?: { left: number; top: number } | null; stone?: { left: number; top: number } | null } =
+      {};
+
+    const place = () => {
+      if (step === "welcome" || step === "done") {
+        setBox(null);
+        return;
+      }
+      if (step === "progress") {
+        const el = document.querySelector("[data-tutorial-anchor='progress']");
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        setBox({ top: r.top - 6, left: r.left - 8, width: r.width + 16, height: r.height + 12 });
+        return;
+      }
+      if (step === "aim") {
+        const el = document.querySelector("[data-tutorial-anchor='arena']");
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        setBox({ top: r.bottom - 128, left: r.left + r.width / 2 - 72, width: 144, height: 112 });
+        return;
+      }
+      const point = step === "bomb" ? anchors.bomb : step === "stone" ? anchors.stone : null;
+      if (!point) return;
+      setBox({ top: point.top - 28, left: point.left - 28, width: 56, height: 56, borderRadius: 999 });
+    };
+
+    const onAnchors = (event: Event) => {
+      anchors = (event as CustomEvent).detail ?? {};
+      place();
+    };
+
+    place();
+    window.addEventListener("bubblelab:anchors", onAnchors);
+    window.addEventListener("resize", place);
+    const timer = window.setInterval(place, 500);
+    return () => {
+      window.removeEventListener("bubblelab:anchors", onAnchors);
+      window.removeEventListener("resize", place);
+      window.clearInterval(timer);
+    };
+  }, [step]);
+
+  return box;
 }

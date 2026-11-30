@@ -96,6 +96,7 @@ export function GameEngine({
   return (
     <div
       ref={containerRef}
+      data-tutorial-anchor="arena"
       className="w-full touch-none overflow-hidden rounded-2xl border border-violet-400/25 shadow-magic"
       style={{ maxWidth: width, height, touchAction: "none" }}
     />

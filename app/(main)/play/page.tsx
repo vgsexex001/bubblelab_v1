@@ -31,7 +31,7 @@ export default function PlayPage() {
 
   return (
     <>
-      <div data-visual="compare-play" className="relative h-[620px] overflow-hidden bg-[#2a1458]">
+      <div data-visual="compare-play" className="relative min-h-[calc(100dvh-5.5rem)] bg-[#1a0b3a]">
         <div className="relative flex h-full flex-col">
           <PromoInstallBar />
           <PlayHeader />
@@ -103,13 +103,13 @@ function PlayHeader() {
   return (
     <header className="flex items-center gap-2 px-2.5 py-1">
       <Image
-        src="/assets/brand/logo-play.webp"
+        src="/assets/brand/logo.svg"
         alt="Bubble Cash"
-        width={430}
-        height={188}
+        width={168}
+        height={38}
         priority
         unoptimized
-        className="h-12 w-auto object-contain object-left"
+        className="h-9 w-auto object-contain object-left"
       />
       <div className="ml-auto text-right leading-none">
         <p className="text-[9px] font-semibold uppercase tracking-widest text-violet-100/55">Saldo</p>
@@ -130,16 +130,19 @@ function PlayHeader() {
 
 function PlayHeroBanner() {
   return (
-    <div className="relative h-[158px] overflow-hidden rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
+    <div className="relative h-[148px] overflow-hidden rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
       <Image
-        src="/assets/ui/hero-play-clean.webp"
-        alt="Estoure as bolhas e ganhe"
-        width={1248}
-        height={392}
+        src="/assets/ui/play-hero.svg"
+        alt=""
+        width={800}
+        height={360}
         priority
         unoptimized
-        className="h-full w-full object-cover object-center"
+        className="h-full w-full object-cover"
       />
+      <p className="absolute bottom-3 left-4 right-4 text-base font-black leading-tight text-white drop-shadow">
+        Estoure as bolhas e ganhe
+      </p>
     </div>
   );
 }

@@ -18,7 +18,7 @@ export const TUTORIAL_COPY: Record<
 > = {
   welcome: {
     title: "Bem-vindo ao Bubble Cash!",
-    body: "Este é o tutorial onde você aprende a jogar e aumenta suas chances na partida valendo.",
+    body: "Treino gratuito para aprender a mirar, combinar cores, bombas e pedras. O saldo real não se move.",
     primary: "COMEÇAR TREINO",
     secondary: "PULAR TUTORIAL",
   },

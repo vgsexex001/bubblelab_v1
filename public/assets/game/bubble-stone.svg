@@ -1,10 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72">
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
-    <pattern id="crack" width="8" height="8" patternUnits="userSpaceOnUse">
-      <path d="M0 8 L8 0" stroke="#9ca3af" stroke-width=".5" opacity=".4"/>
-    </pattern>
+    <radialGradient id="stone" cx="40%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#e7e5e4"/>
+      <stop offset="55%" stop-color="#78716c"/>
+      <stop offset="100%" stop-color="#292524"/>
+    </radialGradient>
   </defs>
-  <circle cx="36" cy="36" r="33" fill="#6b7280"/>
-  <circle cx="36" cy="36" r="33" fill="url(#crack)"/>
-  <ellipse cx="25.2" cy="23.04" rx="8" ry="5" fill="#fff" fill-opacity=".12"/>
+  <ellipse cx="128" cy="150" rx="100" ry="28" fill="#000" opacity=".3"/>
+  <path d="M48 140c8-48 40-72 80-72s76 28 84 72c6 36-24 64-84 64s-90-28-80-64z" fill="url(#stone)"/>
+  <path d="M78 118c18-8 30 6 48 2" fill="none" stroke="#44403c" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="96" cy="100" rx="22" ry="12" fill="#fff" opacity=".35"/>
 </svg>

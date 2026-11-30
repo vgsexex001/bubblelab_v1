@@ -4,8 +4,8 @@ import { BubbleCashLogo } from "@/components/brand/BubbleCashLogo";
 
 export default function LandingPage() {
   return (
-    <div className="relative min-h-screen text-white">
-      <Image src="/assets/backgrounds/forest-auth.webp" alt="" fill className="object-cover" priority />
+    <div className="relative min-h-dvh text-white">
+      <Image src="/assets/backgrounds/night-forest.svg" alt="" fill className="object-cover" priority unoptimized />
       <div className="absolute inset-0 bg-[#0c0618]/70" />
       <div className="relative">
       <header className="flex items-center justify-between px-4 py-4">
@@ -36,17 +36,13 @@ export default function LandingPage() {
 
         <div className="glass-card glow-border relative mt-8 overflow-hidden rounded-3xl">
           <Image
-            src="/assets/ui/hero-play-banner.webp"
-            alt="Bubble shooter mágico"
+            src="/assets/ui/play-hero.svg"
+            alt=""
             width={800}
-            height={480}
-            className="h-72 w-full object-cover"
+            height={360}
+            unoptimized
+            className="h-52 w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0c0618] via-transparent to-transparent" />
-          <div className="absolute bottom-4 left-4 right-4">
-            <p className="text-lg font-bold">Bubble Shooter mágico</p>
-            <HeroProgressBar />
-          </div>
         </div>
 
         <div className="mt-8">
@@ -81,14 +77,6 @@ export default function LandingPage() {
         </footer>
       </main>
       </div>
-    </div>
-  );
-}
-
-function HeroProgressBar() {
-  return (
-    <div className="h-2 w-3/4 overflow-hidden rounded-full bg-black/30">
-      <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-violet-400 to-emerald-400" />
     </div>
   );
 }
