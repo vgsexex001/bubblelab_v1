@@ -11,14 +11,14 @@ interface FormFieldProps extends InputHTMLAttributes<HTMLInputElement> {
 export function FormField({ label, hint, className = "", type, ...props }: FormFieldProps) {
   return (
     <label className="block w-full">
-      <span className="sr-only">{label}</span>
+      <span className="mt-3 block text-left text-xs font-semibold tracking-wide text-violet-50">{label}</span>
       <input
         type={type}
         placeholder={label}
-        className={`mt-3 w-full rounded-xl border border-[#3b355a]/90 bg-[#120a22] px-4 py-3.5 text-base text-white shadow-[inset_0_2px_10px_rgba(0,0,0,0.4)] placeholder:text-violet-200/50 focus:border-violet-300/55 focus:outline-none focus:ring-2 focus:ring-violet-500/30 ${className}`}
+        className={`mt-1.5 w-full rounded-xl border border-violet-200/45 bg-[#221838] px-4 py-3.5 text-base text-white shadow-[inset_0_2px_8px_rgba(0,0,0,0.35)] placeholder:text-[#efe8ff] focus:border-amber-200/80 focus:outline-none focus:ring-2 focus:ring-amber-200/40 ${className}`}
         {...props}
       />
-      {hint && <span className="mt-1 block text-xs text-violet-200/50">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-violet-100">{hint}</span>}
     </label>
   );
 }

@@ -9,24 +9,12 @@ import type {
 import { asset } from "@/lib/assets/paths";
 import { firstBubbleHitOnPath, traceAim } from "@/lib/engine/aimPhysics";
 import { GRID_COLS, GRID_ROWS } from "@/lib/engine/gridFit.mjs";
+import { layoutArena } from "@/lib/engine/arenaLayout.mjs";
 
 const COLORS: BubbleColor[] = ["red", "green", "blue", "yellow", "purple", "orange"];
 
 const ROWS = GRID_ROWS;
 const COLS = GRID_COLS;
-
-/** Frações medidas na arte da arena (moldura, céu jogável e anéis do lançador). */
-const ARENA = {
-  playLeft: 0.085,
-  playRight: 0.915,
-  playTop: 0.15,
-  playBottom: 0.7,
-  shooterX: 0.5,
-  shooterY: 0.842,
-  nextX: 0.78,
-  nextY: 0.855,
-  mascotX: 0.2,
-};
 
 const TEXTURE: Record<BubbleKind, string> = {
   red: "bubble-red",
@@ -72,6 +60,7 @@ export class GameScene extends Phaser.Scene {
   private playBottom = 0;
   private nextX = 0;
   private nextY = 0;
+  private mascotX = 0;
   private bubbleRadius = 16;
 
   constructor() {
@@ -97,18 +86,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
-    const { width, height } = this.config;
-    this.add.rectangle(width / 2, height / 2, width, height, 0x140828).setDepth(-1);
-    this.layoutArena();
-
-    const gridW = this.playRight - this.playLeft;
-    const gridH = this.playBottom - this.playTop;
-    const byWidth = Math.floor(gridW / (COLS * 2));
-    const byHeight = Math.floor(gridH / (ROWS * 1.75));
-    this.bubbleRadius = Math.max(10, Math.min(byWidth, byHeight));
+    this.placeArena();
     const gridBottom =
       this.playTop + this.bubbleRadius + (ROWS - 1) * this.bubbleRadius * 1.75 + this.bubbleRadius;
-    this.dangerLineY = Math.min(this.shooterY - 56, gridBottom + (this.shooterY - gridBottom) * 0.45);
+    this.dangerLineY = Math.min(this.shooterY - 48, gridBottom + (this.shooterY - gridBottom) * 0.42);
 
     this.popEmitter = this.add.particles(0, 0, "bubble-green", {
       lifespan: 420,
@@ -170,26 +151,25 @@ export class GameScene extends Phaser.Scene {
     this.scale.on("resize", () => this.publishAnchors());
   }
 
-  /** Encaixa a arte sem esticar e posiciona a grade dentro da moldura. */
-  private layoutArena() {
+  /** Encaixa a arte sem esticar. O canvas já segue a proporção, então não há faixa lateral. */
+  private placeArena() {
     const { width, height } = this.config;
     const source = this.textures.get("arena-bg").getSourceImage() as { width: number; height: number };
-    const scale = Math.min(width / source.width, height / source.height);
-    const dispW = source.width * scale;
-    const dispH = source.height * scale;
-    const left = (width - dispW) / 2;
-    const top = (height - dispH) / 2;
-    this.add.image(width / 2, height / 2, "arena-bg").setScale(scale).setDepth(0);
-    const fx = (n: number) => left + dispW * n;
-    const fy = (n: number) => top + dispH * n;
-    this.playLeft = fx(ARENA.playLeft);
-    this.playRight = fx(ARENA.playRight);
-    this.playTop = fy(ARENA.playTop);
-    this.playBottom = fy(ARENA.playBottom);
-    this.shooterX = fx(ARENA.shooterX);
-    this.shooterY = fy(ARENA.shooterY);
-    this.nextX = fx(ARENA.nextX);
-    this.nextY = fy(ARENA.nextY);
+    const fitted = layoutArena(width, height, source.width, source.height);
+    this.add
+      .image(width / 2, height / 2, "arena-bg")
+      .setScale(fitted.scale)
+      .setDepth(0);
+    this.playLeft = fitted.playLeft;
+    this.playRight = fitted.playRight;
+    this.playTop = fitted.playTop;
+    this.playBottom = fitted.playBottom;
+    this.shooterX = fitted.shooterX;
+    this.shooterY = fitted.shooterY;
+    this.nextX = fitted.nextX;
+    this.nextY = fitted.nextY;
+    this.mascotX = fitted.mascotX;
+    this.bubbleRadius = fitted.radius;
   }
 
   private publishAnchors() {
@@ -317,11 +297,11 @@ export class GameScene extends Phaser.Scene {
 
   private spawnCompanion() {
     if (!this.textures.exists("companion")) return;
-    const displayW = Math.min(78, (this.shooterX - this.playLeft) * 0.42);
+    const displayW = Math.min(72, (this.shooterX - this.playLeft) * 0.38);
     const image = this.add.image(0, 0, "companion").setOrigin(0.5, 0.5);
     const displayH = displayW * (image.height / image.width);
     image.setDisplaySize(displayW, displayH);
-    const x = Math.max(this.playLeft + displayW * 0.55, this.playLeft + 8);
+    const x = Math.max(this.playLeft + displayW * 0.48, Math.min(this.mascotX, this.shooterX - displayW));
     const y = this.shooterY - displayH * 0.08;
     image.setPosition(x, y);
     image.setDepth(13);
@@ -356,32 +336,25 @@ export class GameScene extends Phaser.Scene {
   }
 
   private drawShooter() {
-    const ring = this.add.circle(this.shooterX, this.shooterY - 6, 36, 0x7c3aed, 0.22);
-    ring.setStrokeStyle(2, 0xc4b5fd, 0.55);
-    ring.setDepth(9);
-    this.tweens.add({
-      targets: ring,
-      scale: { from: 1, to: 1.06 },
-      duration: 900,
-      yoyo: true,
-      repeat: -1,
-    });
-
     this.currentBubble = this.spawnBubbleImage(this.shooterX, this.shooterY, this.currentKind);
     this.currentBubble.setDepth(12);
 
     this.nextBubble = this.spawnBubbleImage(this.nextX, this.nextY, this.nextKind);
-    const small = this.bubbleRadius * 1.55;
+    const small = this.bubbleRadius * 1.45;
     this.nextBubble.setDisplaySize(small, small * (this.nextBubble.height / this.nextBubble.width));
     this.nextBubble.setDepth(11);
+    const labelY = Math.min(this.config.height - 10, this.nextY + small * 0.72 + 12);
     this.nextLabel = this.add
-      .text(this.nextX, this.nextY + this.bubbleRadius + 14, "PRÓXIMA", {
-        fontFamily: "system-ui",
-        fontSize: "10px",
-        color: "#e9d5ff",
+      .text(this.nextX, labelY, "PRÓXIMA", {
+        fontFamily: "system-ui, sans-serif",
+        fontSize: "13px",
+        fontStyle: "bold",
+        color: "#fff8e7",
+        stroke: "#140828",
+        strokeThickness: 4,
       })
       .setOrigin(0.5)
-      .setDepth(11);
+      .setDepth(14);
   }
 
   private gatherOccupied() {
@@ -413,7 +386,7 @@ export class GameScene extends Phaser.Scene {
     const { points } = this.computeAimTrace();
     if (points.length < 2) return;
 
-    this.ghostLine.lineStyle(2, 0xffffff, 0.55);
+    this.ghostLine.lineStyle(3, 0xfff6d0, 0.95);
     let draw = false;
     points.forEach((pt, idx) => {
       if (idx === 0) {
@@ -728,8 +701,12 @@ export function bootBubbleLabGame(
   config: GameEngineConfig,
   callbacks: GameEngineCallbacks
 ): Phaser.Game {
+  const safari =
+    typeof navigator !== "undefined" &&
+    /AppleWebKit/i.test(navigator.userAgent) &&
+    !/Chrome|Chromium|Edg/i.test(navigator.userAgent);
   const game = new Phaser.Game({
-    type: Phaser.AUTO,
+    type: safari && navigator.webdriver ? Phaser.CANVAS : Phaser.AUTO,
     parent,
     width: config.width,
     height: config.height,
@@ -737,8 +714,8 @@ export function bootBubbleLabGame(
     scene: [GameScene],
     physics: { default: "arcade" },
     scale: {
-      mode: Phaser.Scale.FIT,
-      autoCenter: Phaser.Scale.CENTER_BOTH,
+      mode: Phaser.Scale.NONE,
+      autoCenter: Phaser.Scale.NO_CENTER,
     },
     fps: { target: 60, forceSetTimeOut: false },
     render: { antialias: true, pixelArt: false, roundPixels: true },

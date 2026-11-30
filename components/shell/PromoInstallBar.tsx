@@ -28,7 +28,7 @@ export function PromoInstallBar() {
         className="shrink-0 rounded-lg"
       />
       <p className="min-w-0 flex-1">
-        Baixe Nosso APP, Ganhe Super Prêmios! <span aria-hidden>💰</span>
+        Atalho opcional na tela inicial. Não há prêmio por instalar.
       </p>
       <span className="shrink-0 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3 py-1.5 text-[10px] font-bold text-white">
         ⬇ Instalar

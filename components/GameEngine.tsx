@@ -9,6 +9,7 @@ import { useUiStore } from "@/stores/uiStore";
 import { useGameStore } from "@/stores/gameStore";
 import { useTutorialStore } from "@/stores/tutorialStore";
 import { resolveRound, startRound } from "@/lib/api/roundClient";
+import { canvasSizeForArena } from "@/lib/engine/arenaLayout.mjs";
 
 interface GameEngineProps {
   width?: number;
@@ -121,25 +122,31 @@ export function GameEngineConnected({ trainingMode = false }: { trainingMode?: b
   const tutorialNext = useTutorialStore((s) => s.next);
   const tutorialActive = useTutorialStore((s) => s.active);
 
-  const [size, setSize] = useState({ w: 360, h: 520 });
+  const [size, setSize] = useState(() => canvasSizeForArena(360, 640));
 
   useEffect(() => {
     const update = () => {
       const viewport = window.visualViewport;
       const viewportW = viewport?.width ?? window.innerWidth;
       const viewportH = viewport?.height ?? window.innerHeight;
-      const w = Math.min(440, Math.max(300, Math.floor(viewportW - 12)));
-      const dock = tutorialActive && tutorialStep !== "welcome" ? 108 : 0;
-      const chrome = 148 + dock;
-      const h = Math.max(420, Math.floor(viewportH - chrome));
-      setSize({ w, h });
+      const safeBottom = Number.parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom")
+      );
+      const dock = tutorialActive && tutorialStep !== "welcome" ? 100 : 0;
+      const chrome = 160 + dock + (Number.isFinite(safeBottom) ? safeBottom : 0);
+      const maxW = Math.min(440, Math.max(280, Math.floor(viewportW - 8)));
+      const maxH = Math.max(340, Math.floor(viewportH - chrome));
+      const next = canvasSizeForArena(maxW, maxH);
+      setSize((current) => (current.w === next.w && current.h === next.h ? current : next));
     };
     update();
     window.addEventListener("resize", update);
     window.visualViewport?.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("scroll", update);
     return () => {
       window.removeEventListener("resize", update);
       window.visualViewport?.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("scroll", update);
     };
   }, [tutorialActive, tutorialStep]);
 
@@ -168,6 +175,7 @@ export function GameEngineConnected({ trainingMode = false }: { trainingMode?: b
       setRoundLoading(false);
       setGameId("training");
       setTargetOutcome("win");
+      setLevelProgress(0);
       return;
     }
     loadRound();
@@ -182,10 +190,7 @@ export function GameEngineConnected({ trainingMode = false }: { trainingMode?: b
     if (tutorialActive && tutorialStep === "aim") {
       tutorialNext();
     }
-    if (trainingMode || tutorialActive) {
-      setLevelProgress(Math.min(100, useGameStore.getState().levelProgressPercent + 18));
-    }
-  }, [tutorialActive, tutorialStep, tutorialNext, trainingMode, setLevelProgress]);
+  }, [tutorialActive, tutorialStep, tutorialNext]);
 
   const handleOutcome = useCallback(
     async (outcome: TargetOutcome, score: number) => {

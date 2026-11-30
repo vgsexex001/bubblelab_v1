@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import sharp from "sharp";
 
 function pngInfo(path) {
   const buf = readFileSync(path);
@@ -49,5 +50,22 @@ test("cenários e banners premium estão em WebP", () => {
     assert.equal(buf.toString("ascii", 0, 4), "RIFF", file);
     assert.equal(buf.toString("ascii", 8, 12), "WEBP", file);
     assert.ok(buf.length > 20_000, file);
+  }
+});
+
+test("recortes de bolha, mascote e logotipo têm transparência nas bordas", async () => {
+  for (const file of [
+    "public/assets/game/bubble-red.png",
+    "public/assets/game/bubble-bomb.png",
+    "public/assets/game/bubble-stone.png",
+    "public/assets/characters/mascot-wizard.png",
+    "public/assets/brand/logo-bubble-cash.png",
+  ]) {
+    const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const alpha = (x, y) => data[(y * info.width + x) * info.channels + 3];
+    assert.equal(alpha(0, 0), 0, `${file} canto opaco`);
+    assert.equal(alpha(info.width - 1, info.height - 1), 0, `${file} canto opaco`);
+    const mid = alpha(Math.floor(info.width / 2), Math.floor(info.height / 2));
+    assert.ok(mid > 200, `${file} centro vazado (${mid})`);
   }
 });

@@ -2,14 +2,12 @@ import type { TutorialStep } from "@/stores/tutorialStore";
 
 export const TUTORIAL_VOICES: Record<TutorialStep, string> = {
   welcome:
-    "Olá! Bem-vindo ao Bubble Cash. Aqui você aprende a jogar num treino gratuito, sem mexer no seu saldo.",
+    "Treino gratuito para aprender a mirar, combinar cores, bombas e pedras. O saldo real não se move.",
   aim: "Toque na tela, arraste para mirar e solte para atirar.",
-  progress:
-    "Combine três ou mais bolhas da mesma cor: elas estouram e sua barra de progresso avança.",
-  bomb: "Esta é a bomba. Acerte nela para explodir as bolhas ao redor.",
-  stone:
-    "A pedra não estoura com o tiro. Ela só cai quando deixa de ter suporte em cima.",
-  done: "Ótimo trabalho! Treino finalizado. Agora é só começar a jogar de verdade.",
+  progress: "Três ou mais bolhas da mesma cor estouram. Essa barra é a sua meta.",
+  bomb: "Essa é a bomba. Atire nela para explodir as bolhas ao redor.",
+  stone: "Essa é a pedra. Ela não estoura com o tiro. Ela só cai se ficar solta.",
+  done: "Instruções concluídas. Estes pontos são simulados e não mexem no seu saldo.",
 };
 
 export const TUTORIAL_COPY: Record<
@@ -26,16 +24,16 @@ export const TUTORIAL_COPY: Record<
     body: "Toque na tela, arraste para mirar e solte para atirar.",
   },
   progress: {
-    body: "Três ou mais bolhas da mesma cor estouram. Essa barra é a sua meta — encha ela para concluir a rodada.",
+    body: "Três ou mais bolhas da mesma cor estouram. Essa barra é a sua meta.",
   },
   bomb: {
-    body: "Essa é a bomba. Atire nela para explodir as bolhas ao redor!",
+    body: "Essa é a bomba. Atire nela para explodir as bolhas ao redor.",
   },
   stone: {
-    body: "Essa é a pedra. Ela não estoura com o tiro! Ela só cai se ficar solta.",
+    body: "Essa é a pedra. Ela não estoura com o tiro. Ela só cai se ficar solta.",
   },
   done: {
-    body: "Treino concluído. Boa sorte!",
+    body: "Instruções concluídas. Estes pontos são simulados e não mexem no seu saldo.",
     primary: "JOGAR",
   },
 };

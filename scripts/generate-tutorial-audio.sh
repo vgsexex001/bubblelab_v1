@@ -5,12 +5,12 @@ OUT="public/assets/audio/tutorial"
 mkdir -p "$OUT"
 
 declare -A LINES=(
-  [welcome]="Olá! Bem-vindo ao Bubble Cash. Neste treino você aprende sem usar saldo de verdade."
-  [aim]="Segure na tela, arraste para mirar e solte para atirar a bolha."
-  [progress]="Três ou mais bolhas iguais estouram e a barra de progresso sobe."
-  [bomb]="Essa bolha é uma bomba. Acerte-a para explodir as vizinhas."
-  [stone]="A pedra não estoura no tiro. Ela só cai quando fica sem apoio."
-  [done]="Perfeito! Treino concluído. Agora você já pode jogar."
+  [welcome]="Treino gratuito para aprender a mirar, combinar cores, bombas e pedras. O saldo real não se move."
+  [aim]="Toque na tela, arraste para mirar e solte para atirar."
+  [progress]="Três ou mais bolhas da mesma cor estouram. Essa barra é a sua meta."
+  [bomb]="Essa é a bomba. Atire nela para explodir as bolhas ao redor."
+  [stone]="Essa é a pedra. Ela não estoura com o tiro. Ela só cai se ficar solta."
+  [done]="Instruções concluídas. Estes pontos são simulados e não mexem no seu saldo."
 )
 
 for key in welcome aim progress bomb stone done; do

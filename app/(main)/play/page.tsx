@@ -27,8 +27,6 @@ export default function PlayPage() {
     useGameStore.getState().closeDeposit();
   }, []);
 
-  const minRewardCents = entryStakeCents * 10;
-
   return (
     <>
       <div data-visual="compare-play" className="relative min-h-[calc(100dvh-5.5rem)] overflow-hidden bg-[#140828]">
@@ -68,16 +66,10 @@ export default function PlayPage() {
                   ? `R$ ${entryStakeCents / 100}`
                   : centsToBRLDisplay(entryStakeCents)}
               </div>
-              <div className="mt-1.5 rounded-2xl border border-cyan-400/50 bg-[#0a1520]/90 px-3 py-2 text-center">
-                <p className="text-xs text-white/90">Recompensa mínima</p>
-                <p className="text-xl font-black text-magic-gold">
-                  {centsToBRLDisplay(minRewardCents)}
-                </p>
-                <p className="sr-only">
-                  Valor ilustrativo da meta — não é garantia de ganho.
-                </p>
-                <p className="mt-1 text-[9px] leading-tight text-violet-300/45" aria-hidden>
-                  Valor ilustrativo da meta — não é garantia de ganho.
+              <div className="mt-1.5 rounded-2xl border border-violet-300/35 bg-[#0a1520]/90 px-3 py-2 text-center">
+                <p className="text-xs font-semibold text-violet-50">Entrada da rodada paga</p>
+                <p className="mt-1 text-[11px] leading-snug text-violet-100/85">
+                  O treino não usa este valor e não movimenta saldo. Nenhum prêmio é garantido.
                 </p>
               </div>
               <div className="mt-auto pt-2">
@@ -149,9 +141,6 @@ function PlayHeroBanner() {
         unoptimized
         className="h-full w-full object-cover object-[center_40%]"
       />
-      <p className="absolute bottom-3 left-4 right-4 text-base font-black leading-tight text-white drop-shadow">
-        Estoure as bolhas e ganhe
-      </p>
     </div>
   );
 }

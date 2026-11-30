@@ -40,7 +40,7 @@ export function TutorialOverlay({
     return (
       <AnimatePresence>
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
@@ -87,7 +87,7 @@ export function TutorialOverlay({
       {spotlight && (
         <div
           className="pointer-events-none fixed z-40 rounded-2xl border-2 border-magic-gold/90"
-          style={{ ...spotlight, boxShadow: "0 0 0 9999px rgba(8,4,18,0.5)" }}
+          style={{ ...spotlight, boxShadow: "0 0 0 9999px rgba(8,4,18,0.28)" }}
         />
       )}
 
@@ -110,7 +110,7 @@ export function TutorialOverlay({
 
       <article
         data-tutorial-card
-        className="relative z-[2] mx-3 mb-1 mt-1 flex flex-col items-center gap-1.5"
+        className="relative z-50 mx-3 mb-1 mt-1 flex flex-col items-center gap-1.5"
       >
         <p className="max-w-sm rounded-2xl bg-[#12081f]/92 px-3 py-1.5 text-center text-[13px] font-semibold leading-snug text-white ring-1 ring-white/15">
           {copy.body}
@@ -140,18 +140,13 @@ export function TutorialOverlay({
             Entendi, continuar
           </button>
         )}
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={repeatStep}
-            className="rounded-full border border-white/25 px-4 py-1.5 text-xs text-white/90"
-          >
-            Repetir instrução
-          </button>
-          <button type="button" onClick={skip} className="rounded-full px-4 py-1.5 text-xs text-violet-200/80">
-            Pular tutorial
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={repeatStep}
+          className="rounded-full border border-white/40 bg-[#1a0a2e]/80 px-4 py-1.5 text-xs font-semibold text-white"
+        >
+          Repetir instrução
+        </button>
       </article>
     </>
   );

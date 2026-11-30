@@ -28,7 +28,7 @@ export default function LandingPage() {
 
       <main className="mx-auto max-w-lg px-4 pb-16 pt-6">
         <h1 className="text-center text-3xl font-black uppercase leading-tight tracking-tight">
-          Estoure as bolhas <span className="text-magic-gold">e ganhe</span>
+          Estoure as bolhas <span className="text-magic-gold">na floresta</span>
         </h1>
         <p className="mt-3 text-center text-sm text-violet-200/70">
           Jogo casual premium no celular. Treino grátis, depósito via PIX quando quiser jogar valendo.
